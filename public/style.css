@@ -176,6 +176,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .r-days { grid-area: days; margin-top: 2px; }
 .dc { border-radius: var(--r-sm); min-width: 0; }
 .dc.today { background: var(--moon-tint); }
+.dc.today.off { background: transparent; }
 
 .cb {
   position: relative; display: grid; place-items: center; width: 100%; height: 48px; padding: 0; border: 0; background: none;
@@ -198,7 +199,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .cb.s2 .x { opacity: 1; transform: none; color: var(--miss); }
 /* يوم لا يُتتبَّع فيه هذا البند: يحتفظ بمكانه ليبقى شكل الشبكة ثابتًا، لكنه شفاف ولا يُضغط */
 .dc.off .cb { pointer-events: none; }
-.dc.off .cb::before { opacity: .2; border-color: var(--rule); }
+.dc.off .cb::before { opacity: .2; border-color: transparent !important; }
 
 /* البدايات والنهايات: تُطوى على الهاتف وتُكتب على سطر كما في الدفتر */
 .note-tg {
