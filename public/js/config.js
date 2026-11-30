@@ -71,6 +71,20 @@ export const SHARE = {
     minRow: 60, maxRow: { portrait: 92, story: 112 }, noteH: 40, moreH: 48,
     nameW: 360, countW: 90,
   },
+  // The day picture: one day of the notebook instead of the whole week. Same width, colours and fonts, and the
+  // same two heights; only the blocks below it differ (a habit list, sessions with breaks, the time log, the notes).
+  DAY: {
+    PREFS_KEY: 'mw_share_day',
+    SECTIONS: { items: 'بنود اليوم', sessions: 'جلسات العمل', log: 'سجل الوقت', notes: 'ملاحظات' },
+    LAYOUT: {
+      pad: 52, head: 176, summary: 230, gap: 20,
+      secGap: 26, secHead: 74, moreH: 48, emptyH: 230,
+      itemRow: 62, minItems: 3,
+      sesCell: 84, sesGapX: 14, sesRow: 92, brkH: 54, grpPad: 10,
+      logRow: 60,
+      noteSize: 32, noteLine: 58, notePad: 22, minNoteLines: 2,
+    },
+  },
   COLORS: {
     bg: '#0f1320',
     rule: 'oklch(.88 .03 265 / .14)',
@@ -94,6 +108,7 @@ export const SHARE = {
 export const MESSAGES = {
   SHARE_FAILED: 'تعذّر تجهيز الصورة، حاول مرة أخرى.',
   SHARE_FUTURE: 'لا يمكن مشاركة أسبوع لم يبدأ بعد',
+  DAY_SHARE_FUTURE: 'لا يمكن مشاركة يوم لم يبدأ بعد',
   OFFLINE: 'تعذّر الاتصال بالخادم، تحقق من الإنترنت',
   GENERIC_ERROR: 'حدث خطأ، حاول مرة أخرى',
   SESSION_EXPIRED: 'انتهت الجلسة، سجّل الدخول مجددًا',
