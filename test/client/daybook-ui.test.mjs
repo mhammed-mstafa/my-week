@@ -27,18 +27,27 @@ test('a session is a circle holding its minutes, done state changes colour only'
   assert.match(dayCss, /\.db-s\.done \{[^}]*background: var\(--moon\)/, 'done is a colour change');
 });
 
-test('a break is a line with its text in the middle, not a pill', () => {
-  assert.match(dayCss, /\.db-brk::before, \.db-brk::after \{ content: "";/, 'line on both sides of the break text');
-  assert.doesNotMatch(dayCss, /\.db-brk \{[^}]*dashed/, 'no dashed pill border');
+test('a break is a line with a mug and its minutes, below its group, with no word label', () => {
+  assert.match(dayCss, /\.db-brk::before, \.db-brk::after \{ content: "";/, 'line on both sides of the break');
+  const brk = daybook.slice(daybook.indexOf('const breakHtml'), daybook.indexOf('const arrowsHtml'));
+  assert.match(brk, /ph-coffee/, 'a mug stands for the break');
+  assert.match(brk, /<b>\$\{r\.m\}<\/b>/, 'minutes stay visible');
+  assert.doesNotMatch(brk, />\s*استراحة\s/, 'the word is not printed on the break');
 });
 
-test('time-log time fields take about a third of the width, and add buttons are compact', () => {
+test('groups are panels, the next-session ring lives in the last group, and presets open under it', () => {
+  assert.match(dayCss, /\.db-set \{[^}]*border: 1px solid/, 'a group of sessions is one panel');
+  assert.match(daybook, /PRESETS = \{ s: \[15, 25, 45, 60, 90\], b: \[5, 10, 15, 20\] \}/);
+  assert.match(daybook, /data-act="pick"/, 'tapping the minutes opens the presets');
+  assert.match(daybook, /data-act="up"[\s\S]*data-act="down"/, 'arrows change the minutes');
+  assert.match(daybook, /if \(!endsWithSet\) segs\.push\(\{ type: 'set', items: \[\] \}\)/, 'after a break a new group starts below it');
+});
+
+test('time-log time fields take about a third of the width, and the add-row button is compact', () => {
   assert.match(dayCss, /\.db-log label \{[^}]*calc\(\(100% - 2 \* var\(--space-sm\)\) \/ 3\)/, 'time field is a third of the row');
   assert.match(dayCss, /\.btn\.compact \{/, 'compact button style exists');
-  for (const act of ['add-s', 'add-b', 'add-log']) {
-    const i = daybook.indexOf(`data-act="${act}"`);
-    assert.ok(daybook.slice(Math.max(0, i - 80), i).includes('compact'), `${act} uses the compact button`);
-  }
+  const i = daybook.indexOf('data-act="add-log"');
+  assert.ok(daybook.slice(Math.max(0, i - 80), i).includes('compact'), 'add-log uses the compact button');
 });
 
 test('daybook type sizes step up on wider screens', () => {
