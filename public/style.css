@@ -480,3 +480,14 @@ body.booting .boot { display: flex; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media print { .tools, .nav, .today-btn, .legend, .note-tg, .sign-links { display: none; } }
 a.btn { text-decoration: none; }
+
+/* Falling sparkles when the week reaches 100% (not created at all under prefers-reduced-motion). */
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 90; }
+.confetti i {
+  position: absolute; top: -12px; inset-inline-start: var(--x); width: 8px; height: 12px; border-radius: 2px;
+  background: var(--c); opacity: 0; animation: confetti-fall var(--d) ease-in var(--w) forwards;
+}
+@keyframes confetti-fall {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(540deg); }
+}
