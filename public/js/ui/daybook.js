@@ -13,10 +13,14 @@ import {
 import { todayIndexIn } from '../week.js';
 
 const ERROR_MS = 4000;
+const PRESETS = { s: [15, 25, 45, 60, 90], b: [5, 10, 15, 20] };
 
 export function createDaybook({ store, sync, sound }) {
   const root = $('#daybook');
   let weekShown = null, selected = 0, errorTimer = 0;
+  // The minutes of the next session / break, and which ready-made list is open ('s', 'b' or null).
+  const pend = { s: SESSION_DEFAULT_MIN, b: BREAK_DEFAULT_MIN };
+  let pick = null;
 
   const week = () => weekOf(store, store.cur);
   const view = () => dayOf(week(), selected);
@@ -67,22 +71,39 @@ export function createDaybook({ store, sync, sound }) {
   // A session is a free-standing circle holding its minutes; a tap marks it done (colour only, no size change).
   const sessionHtml = r => `<span class="db-sess"><button type="button" class="${cls('db-s', r.d === 1 && 'done')}" data-act="tick-s" data-i="${r.index}"
       aria-pressed="${r.d === 1}" aria-label="جلسة ${r.m} دقيقة"><b>${r.m}</b><small>دقيقة</small></button><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الجلسة"><i class="ph-bold ph-x"></i></button></span>`;
-  // A break is a plain line with its text in the middle, not a pill.
-  const breakHtml = r => `<span class="db-brk"><span class="db-brk-t">استراحة ${r.m} د</span><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الاستراحة"><i class="ph-bold ph-x"></i></button></span>`;
+  // A break is a line with a mug and its minutes in the middle. It always sits below a group of sessions.
+  const breakHtml = r => `<div class="db-brk"><span class="db-brk-t" role="group" aria-label="استراحة ${r.m} دقيقة"><i class="ph-bold ph-coffee" aria-hidden="true"></i><b>${r.m}</b><small>د</small><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الاستراحة"><i class="ph-bold ph-x"></i></button></span></div>`;
+
+  // Up / down arrows that sit right next to the control they change by one minute.
+  const arrowsHtml = kind => `<span class="db-arrows"><button type="button" class="db-arrow" data-act="up" data-k="${kind}" aria-label="زيادة دقيقة"><i class="ph-bold ph-caret-up"></i></button><button type="button" class="db-arrow" data-act="down" data-k="${kind}" aria-label="إنقاص دقيقة"><i class="ph-bold ph-caret-down"></i></button></span>`;
+
+  // The next session: a dotted ring holding "+" (adds it) and its minutes (opens the ready-made durations).
+  const ghostSessionHtml = full => `<span class="db-ghost-wrap"><span class="${cls('db-ghost', pick === 's' && 'on')}">
+      <button type="button" class="db-g-add" data-act="add-s" ${full ? 'disabled' : ''} aria-label="أضف جلسة ${pend.s} دقيقة"><i class="ph-bold ph-plus"></i></button>
+      <button type="button" class="db-g-dur" data-act="pick" data-k="s" aria-expanded="${pick === 's'}" aria-label="مدة الجلسة ${pend.s} دقيقة">${pend.s} د <i class="ph-bold ph-caret-down"></i></button></span>${arrowsHtml('s')}</span>`;
+  // The next break: a dashed line with a mug pill, "+" to add and its minutes to open the durations.
+  const ghostBreakHtml = full => `<div class="db-brk db-brk-ghost">${arrowsHtml('b')}<span class="${cls('db-brk-t', 'ghost', pick === 'b' && 'on')}">
+      <button type="button" class="db-g-add" data-act="add-b" ${full ? 'disabled' : ''} aria-label="أضف استراحة ${pend.b} دقيقة"><i class="ph-bold ph-coffee"></i><i class="ph-bold ph-plus"></i></button>
+      <button type="button" class="db-g-dur" data-act="pick" data-k="b" aria-expanded="${pick === 'b'}" aria-label="مدة الاستراحة ${pend.b} دقيقة">${pend.b} د <i class="ph-bold ph-caret-down"></i></button></span></div>`;
+  const pickerHtml = kind => `<div class="db-pick ${kind === 'b' ? 'brk' : ''}" role="group" aria-label="${kind === 'b' ? 'مدد الاستراحة' : 'مدد الجلسة'}">${PRESETS[kind].map(m =>
+    `<button type="button" class="${cls('db-preset', m === pend[kind] && 'sel')}" data-act="preset" data-k="${kind}" data-m="${m}" aria-pressed="${m === pend[kind]}">${m}</button>`).join('')}</div>`;
+
+  // Groups of sessions are panels; a break is a line below its group; the "+" ring is always inside the last group,
+  // or starts a new group right under a break that ends the day.
   const sessionsHtml = day => {
     const stats = sessionStats(day.w);
-    const list = groupSessions(day.w).map(g => (g.type === 'set'
-      ? `<div class="db-set">${g.items.map(sessionHtml).join('')}</div>`
-      : breakHtml(g.item))).join('');
+    const segs = groupSessions(day.w);
     const full = day.w.length >= LIMITS.MAX_SESSIONS;
-    return `<div class="db-add">
-        <label><input type="number" inputmode="numeric" min="1" max="${LIMITS.MAX_SESSION_MIN}" value="${SESSION_DEFAULT_MIN}" data-m="s" aria-label="دقائق الجلسة"><span>د</span></label>
-        <button type="button" class="btn primary compact" data-act="add-s" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> جلسة</button>
-        <label><input type="number" inputmode="numeric" min="1" max="${LIMITS.MAX_SESSION_MIN}" value="${BREAK_DEFAULT_MIN}" data-m="b" aria-label="دقائق الاستراحة"><span>د</span></label>
-        <button type="button" class="btn compact" data-act="add-b" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> استراحة</button>
-      </div>
-      <p class="db-err" role="alert" hidden></p>
-      <div class="db-list">${list || '<p class="db-hint">أضف جلسة بعدد الدقائق، ثم اضغط عليها لتعليمها منجزة.</p>'}</div>
+    const endsWithSet = segs.length > 0 && segs[segs.length - 1].type === 'set';
+    if (!endsWithSet) segs.push({ type: 'set', items: [] });
+    const lastSet = segs.length - 1;
+    const parts = segs.map((g, n) => {
+      if (g.type === 'break') return breakHtml(g.item);
+      const last = n === lastSet;
+      return `<div class="db-set">${g.items.map(sessionHtml).join('')}${last ? ghostSessionHtml(full) : ''}</div>${last && pick === 's' ? pickerHtml('s') : ''}${last && endsWithSet ? ghostBreakHtml(full) + (pick === 'b' ? pickerHtml('b') : '') : ''}`;
+    }).join('');
+    return `<p class="db-err" role="alert" hidden></p>
+      <div class="db-list">${parts}</div>
       <p class="db-total">${stats.total ? `أنجزت ${stats.done} من ${stats.total} جلسات${stats.minutes ? ` · ${stats.minutes} دقيقة` : ''}` : ''}</p>`;
   };
 
@@ -110,10 +131,7 @@ export function createDaybook({ store, sync, sound }) {
 
   function renderBody() {
     const day = view();
-    // The minutes typed for the next session / break survive a redraw.
-    const typed = [...root.querySelectorAll('[data-m]')].map(el => [el.dataset.m, el.value]);
     body().innerHTML = bodyHtml(day);
-    typed.forEach(([kind, value]) => { const el = root.querySelector(`[data-m=${kind}]`); if (el) el.value = value; });
     root.querySelector('.seg').innerHTML = typesHtml(day.t);
     refreshChips();
   }
@@ -196,12 +214,18 @@ export function createDaybook({ store, sync, sound }) {
   }
 
   function addSession(kind) {
-    const input = root.querySelector(`[data-m=${kind}]`);
-    const minutes = parseMinutes(input && input.value);
+    const minutes = parseMinutes(pend[kind]);
     if (minutes === null) return showError(`اكتب عدد دقائق من 1 إلى ${LIMITS.MAX_SESSION_MIN}`);
     const day = edit();
+    // A break only follows sessions, never another break.
+    if (kind === 'b' && (!day.w.length || day.w[day.w.length - 1].k === 'b')) return;
     if (!addToList(day.w, kind === 'b' ? newBreak(minutes) : newSession(minutes))) return;
+    pick = null;
     saved();
+    renderBody();
+  }
+  function step(kind, delta) {
+    pend[kind] = Math.min(LIMITS.MAX_SESSION_MIN, Math.max(1, pend[kind] + delta));
     renderBody();
   }
 
@@ -209,6 +233,7 @@ export function createDaybook({ store, sync, sound }) {
     const dayChip = e.target.closest('.db-day');
     if (dayChip) {
       selected = +dayChip.dataset.day;
+      pick = null;
       root.querySelectorAll('.db-day').forEach(c => c.setAttribute('aria-pressed', c === dayChip));
       return renderBody();
     }
@@ -226,6 +251,9 @@ export function createDaybook({ store, sync, sound }) {
     }
     if (name === 'add-s') return addSession('s');
     if (name === 'add-b') return addSession('b');
+    if (name === 'pick') { pick = pick === act.dataset.k ? null : act.dataset.k; return renderBody(); }
+    if (name === 'preset') { pend[act.dataset.k] = +act.dataset.m; pick = null; return renderBody(); }
+    if (name === 'up' || name === 'down') return step(act.dataset.k, name === 'up' ? 1 : -1);
     if (name === 'tick-s') {
       const day = edit();
       if (toggleSession(day.w, i)) {
