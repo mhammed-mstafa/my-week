@@ -26,14 +26,12 @@ export const activeDays = (item, upTo = DAYS_IN_WEEK) => {
 };
 // How many habits are tracked on a given day.
 export const activeOnDay = (items, day) => items.filter(it => dayOn(it, day)).length;
+// A neutral starter set for new accounts and the start-new-notebook reset: generic habits, not one person's routine.
 export const defaultItems = () => [
-  newItem('روتين صباحي خفيف', 'sobh', false),
-  newItem('مراجعة حزب (بعيدة)', 'sobh', true),
-  newItem('بداية الشغل', 'sobh', true),
-  newItem('تكميل الشغل', 'dhuhr', true),
-  newItem('تطوير ذات | مذاكرة فقه', 'asr', true),
-  newItem('مراجعة القرآن (جديدة)', 'maghrib', true),
-  newItem('تقفيل اليوم والنوم المبكر', 'isha', false),
+  newItem('رياضة', 'sobh', true),
+  newItem('مذاكرة / شغل', 'dhuhr', true),
+  newItem('قراءة', 'maghrib', true),
+  newItem('نوم بدري', 'isha', false),
 ];
 
 export const isNotebook = s => !!s && Array.isArray(s.items) && !!s.weeks && typeof s.weeks === 'object';
