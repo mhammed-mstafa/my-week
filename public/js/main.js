@@ -15,6 +15,7 @@ import { createAuth } from './ui/auth.js';
 import { createBackup } from './ui/backup.js';
 import { createBoot } from './ui/boot.js';
 import { createConnectionIndicator } from './ui/connection.js';
+import { createDaybook } from './ui/daybook.js';
 import { initDialogs } from './ui/dialogs.js';
 import { createEdit } from './ui/edit.js';
 import { createGrid } from './ui/grid.js';
@@ -64,6 +65,7 @@ const persister = createPersister({ db: localdb, store, sync });
 const summary = createSummary(store);
 const edit = createEdit({ store, sync, onClosed: () => renderWeek(false) });
 const grid = createGrid({ store, sync, summary, sound, onAddFirst: () => edit.openAndAdd() });
+const daybook = createDaybook({ store, sync, sound });
 const share = createShare({ store });
 const nav = createNav({ store, sync, onShow: renderWeek, onExpired: expire });
 const session = createSession({
@@ -83,6 +85,7 @@ const auth = createAuth({
   onLocked() {
     persister.wipe();
     grid.clear();
+    daybook.clear();
     summary.clear();
     edit.clear();
     edit.close();
@@ -95,6 +98,7 @@ createBackup({ store, sync, edit, session, onReplaced: () => renderWeek(false) }
 function renderWeek(animate) {
   nav.renderHeader();
   grid.render(animate);
+  daybook.render();
   summary.render();
   share.refresh();
 }
