@@ -22,6 +22,9 @@ export const WEEK_FIELDS = ['checks', 'start', 'end', 'day'];
 export const DAY_TYPES = { notes: 'ملاحظات', log: 'سجل الوقت', sessions: 'جلسات عمل' };
 export const SESSION_DEFAULT_MIN = 25;
 export const BREAK_DEFAULT_MIN = 5;
+// How much the up/down arrows change the pending minutes: sessions by five, breaks by one.
+export const SESSION_STEP_MIN = 5;
+export const BREAK_STEP_MIN = 1;
 
 // Mirrors server/limits.js (test/client/mirrors.test.mjs fails if they drift apart).
 export const LIMITS = {
