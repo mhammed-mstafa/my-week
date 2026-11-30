@@ -15,8 +15,13 @@ export const CHECK_MISSED = 2;
 // Indexed by check value: 0 empty, 1 done, 2 missed.
 export const CHECK_LABELS = ['لم يُحدد', 'أنجزت', 'فاتني'];
 
-// The per-week maps. A new one also needs cleanWeek, weekFieldPaths and serializers.js on the server.
-export const WEEK_FIELDS = ['checks', 'start', 'end'];
+// The per-week maps (each id -> value; for `day` the id is d0..d6). A new one also needs cleanWeek, weekFieldPaths and serializers.js on the server.
+export const WEEK_FIELDS = ['checks', 'start', 'end', 'day'];
+
+// The per-day section: each day of a week holds one object under week.day['d0'..'d6'] (see day.js). Mirrors validate.js.
+export const DAY_TYPES = { notes: 'ملاحظات', log: 'سجل الوقت', sessions: 'جلسات عمل' };
+export const SESSION_DEFAULT_MIN = 25;
+export const BREAK_DEFAULT_MIN = 5;
 
 // Mirrors server/limits.js (test/client/mirrors.test.mjs fails if they drift apart).
 export const LIMITS = {
@@ -27,6 +32,11 @@ export const LIMITS = {
   MAX_EMAIL: 254,
   PASSWORD_MIN: 8,
   MAX_WEEKS_PER_SAVE: 20,
+  MAX_DAY_NOTES: 5000,
+  MAX_LOG_ROWS: 30,
+  MAX_LOG_TEXT: 100,
+  MAX_SESSIONS: 40,
+  MAX_SESSION_MIN: 240,
 };
 
 export const TIMING = {
