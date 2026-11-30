@@ -25,6 +25,7 @@ const barHtml = (day, isToday) => `<div class="${cls('bar', isToday && 'today')}
 export function createSummary(store) {
   let moonFraction = 0, moonFrame = 0;
   let shownStats = '';
+  let lastPercent = 0;
 
   function setMoon(fraction) {
     const el = $('#moonLit');
@@ -50,6 +51,7 @@ export function createSummary(store) {
     const elapsed = elapsedDays(store.cur);
     const summary = summarize(items, week, elapsed);
 
+    lastPercent = summary.percent;
     setMoon(summary.ratio);
     $('#pct').textContent = summary.percent + '%';
     $('#sumTitle').textContent = summaryTitle(summary.percent, elapsed);
@@ -69,6 +71,7 @@ export function createSummary(store) {
       const tracked = activeOnDay(items, day);
       bar.querySelector('path').setAttribute('d', moonPath(tracked ? count / tracked : 0));
     });
+    return summary;
   }
 
   // Builds the seven moons for the week on screen.
@@ -84,5 +87,5 @@ export function createSummary(store) {
     shownStats = '';
   }
 
-  return { render, update, clear };
+  return { render, update, clear, percent: () => lastPercent };
 }
