@@ -2,9 +2,9 @@
 // The notebook data itself is not here: it lives in IndexedDB (public/js/offline/). Requests to /api are never touched.
 //
 // Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
-// slow or gone. Fonts and icon CSS from other origins: saved copy first, refreshed in the background.
+// slow or gone. Anything from another origin: saved copy first, refreshed in the background.
 // Bump VERSION to drop every saved file.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const FILES = `mw-files-${VERSION}`;
 const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -21,6 +21,13 @@ const PRECACHE = [
   '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js', '/js/ui/daybook.js',
   '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
   '/js/ui/shareCanvas.js', '/js/ui/status.js', '/js/ui/summary.js',
+  // Self-hosted fonts and icon fonts (public/fonts/).
+  '/fonts/Phosphor-Bold.woff2', '/fonts/Phosphor.woff2', '/fonts/aref-ruqaa-400-arabic.woff2',
+  '/fonts/aref-ruqaa-400-latin-ext.woff2', '/fonts/aref-ruqaa-400-latin.woff2',
+  '/fonts/aref-ruqaa-700-arabic.woff2', '/fonts/aref-ruqaa-700-latin-ext.woff2',
+  '/fonts/aref-ruqaa-700-latin.woff2', '/fonts/cairo-var-arabic.woff2', '/fonts/cairo-var-latin-ext.woff2',
+  '/fonts/cairo-var-latin.woff2', '/fonts/fonts.css', '/fonts/phosphor-bold.css',
+  '/fonts/phosphor-regular.css',
 ];
 
 // Which requests this worker answers: GETs for pages and files, never the API.
