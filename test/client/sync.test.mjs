@@ -9,7 +9,7 @@ let requests, respond;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
 const puts = () => requests.filter(r => r.method === 'PUT');
-const emptyWeek = () => ({ checks: {}, start: {}, end: {} });
+const emptyWeek = () => ({ checks: {}, start: {}, end: {}, day: {} });
 
 function setup() {
   const store = {
@@ -49,7 +49,7 @@ test('a save sends only the fields that changed, never the whole week', async ()
   store.state.weeks[WEEK].end.other = 'not touched';
   edit(store, sync, 'a', 'x');
   await sync.flush();
-  assert.deepEqual(puts()[0].body, { weeks: { [WEEK]: { checks: {}, start: {}, end: { a: 'x' } } } });
+  assert.deepEqual(puts()[0].body, { weeks: { [WEEK]: { checks: {}, start: {}, end: { a: 'x' }, day: {} } } });
   assert.equal(events.saved, 1);
   assert.equal(sync.hasDirty(), false);
   sync.clear();
@@ -211,7 +211,7 @@ test('resync takes what other devices changed but keeps fields still waiting to 
 test('mergeWeek handles every combination of local, server and pending', () => {
   const server = { ...emptyWeek(), end: { a: 's' } };
   const local = { ...emptyWeek(), end: { a: 'l', b: 'lb' } };
-  const pendingA = { checks: new Set(), start: new Set(), end: new Set(['a']) };
+  const pendingA = { checks: new Set(), start: new Set(), end: new Set(['a']), day: new Set() };
   assert.equal(mergeWeek(local, server, undefined), server);
   assert.equal(mergeWeek(local, undefined, undefined), undefined);
   assert.equal(mergeWeek(local, undefined, pendingA).end.a, 'l');
@@ -220,7 +220,7 @@ test('mergeWeek handles every combination of local, server and pending', () => {
 });
 
 test('weeksDelta leaves out a week with nothing to send', () => {
-  const pending = new Map([['gone', { checks: new Set(), start: new Set(), end: new Set(['a']) }]]);
+  const pending = new Map([['gone', { checks: new Set(), start: new Set(), end: new Set(['a']), day: new Set() }]]);
   assert.deepEqual(weeksDelta(pending, {}), {});
 });
 
@@ -245,7 +245,7 @@ test('editing the rows of a week sends them for that week only', async () => {
   sync.markItemsDirty(WEEK);
   await sync.flush();
   assert.equal(puts().length, 1);
-  assert.deepEqual(puts()[0].body, { weeks: { [WEEK]: { checks: {}, start: {}, end: {}, items: [{ id: 'a' }, { id: 'b', days: 5 }] } } });
+  assert.deepEqual(puts()[0].body, { weeks: { [WEEK]: { checks: {}, start: {}, end: {}, day: {}, items: [{ id: 'a' }, { id: 'b', days: 5 }] } } });
   sync.clear();
 });
 
@@ -315,5 +315,21 @@ test('editing the rows of a week passes them to later weeks held in memory, up t
   assert.notEqual(store.state.weeks[w(7)].items, store.state.weeks[WEEK].items); // copies, not shared
   assert.deepEqual(store.state.weeks[w(21)].items.map(i => i.id), ['mine']); // its own rows stop the chain
   assert.deepEqual(store.state.weeks[w(28)].items.map(i => i.id), ['a']);
+  sync.clear();
+});
+
+test('a day section is saved as one unit under its own id, and a week saved before days existed still merges', async () => {
+  const { store, sync } = setup();
+  store.state.weeks[WEEK].day.d2 = { t: 'notes', n: 'hi', l: [], w: [] };
+  sync.markDirty(WEEK, 'day', 'd2');
+  await sync.flush();
+  assert.deepEqual(puts()[0].body.weeks[WEEK].day, { d2: { t: 'notes', n: 'hi', l: [], w: [] } });
+  assert.deepEqual(puts()[0].body.weeks[WEEK].end, {});
+  // A server week without `day` (older data) keeps the unsent day edit.
+  const local = { ...emptyWeek(), day: { d2: { t: 'log' } } };
+  const pending = { checks: new Set(), start: new Set(), end: new Set(), day: new Set(['d2']) };
+  const merged = mergeWeek(local, { checks: {}, start: {}, end: {} }, pending);
+  assert.deepEqual(merged.day, { d2: { t: 'log' } });
+  assert.deepEqual(mergeWeek(local, { checks: {}, start: {}, end: {} }, undefined).day, undefined);
   sync.clear();
 });
