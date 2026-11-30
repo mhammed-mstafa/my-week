@@ -1,0 +1,91 @@
+// Keeps the app files on the device so the page opens without a connection.
+// The notebook data itself is not here: it lives in IndexedDB (public/js/offline/). Requests to /api are never touched.
+//
+// Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
+// slow or gone. Fonts and icon CSS from other origins: saved copy first, refreshed in the background.
+// Bump VERSION to drop every saved file.
+const VERSION = 'v1';
+const FILES = `mw-files-${VERSION}`;
+const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
+const NETWORK_TIMEOUT_MS = 4000;
+
+// Every module the page loads (test/client/offline.test.mjs checks this against index.html and public/js).
+const PRECACHE = [
+  '/', '/style.css', '/offline.css', '/icon.svg', '/manifest.webmanifest',
+  '/icon-180.png', '/icon-192.png', '/icon-512.png',
+  '/sounds/check.mp3', '/sounds/missed.mp3', '/sounds/celebrate.mp3',
+  '/js/main.js', '/js/config.js', '/js/dates.js', '/js/moon.js', '/js/share.js', '/js/week.js', '/js/api.js',
+  '/js/store.js', '/js/sync.js', '/js/sound.js', '/js/dom.js', '/js/session.js',
+  '/js/offline/connectivity.js', '/js/offline/localdb.js', '/js/offline/persist.js',
+  '/js/offline/register.js', '/js/offline/window.js',
+  '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js',
+  '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
+  '/js/ui/shareCanvas.js', '/js/ui/status.js', '/js/ui/summary.js',
+];
+
+// Which requests this worker answers: GETs for pages and files, never the API.
+function isHandled(request, url, origin) {
+  if (request.method !== 'GET') return false;
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (url.origin === origin && (url.pathname === '/api' || url.pathname.startsWith('/api/'))) return false;
+  return true;
+}
+
+// A response worth keeping: a full answer (a 206 partial can't be stored) or an opaque cross-origin one.
+const storable = res => !!res && ((res.ok && res.status === 200) || res.type === 'opaque');
+
+async function save(cacheName, request, response) {
+  if (!storable(response)) return;
+  try { await (await caches.open(cacheName)).put(request, response.clone()); } catch (_) { /* full or blocked storage */ }
+}
+
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request).then(res => { clearTimeout(timer); resolve(res); }, err => { clearTimeout(timer); reject(err); });
+  });
+}
+
+async function networkFirst(request, fallbackUrl) {
+  try {
+    const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+    if (response.ok) await save(FILES, request, response);
+    return response;
+  } catch (error) {
+    const cached = (await caches.match(request, { ignoreSearch: true })) || (fallbackUrl && (await caches.match(fallbackUrl)));
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  const refresh = fetch(request).then(async response => { await save(CROSS_ORIGIN, request, response); return response; });
+  if (cached) { refresh.catch(() => {}); return cached; }
+  return refresh;
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(FILES);
+    // One by one: a file that is missing must not stop the others from being saved.
+    await Promise.all(PRECACHE.map(path => cache.add(path).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keep = new Set([FILES, CROSS_ORIGIN]);
+    for (const name of await caches.keys()) if (!keep.has(name)) await caches.delete(name);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (!isHandled(request, url, self.location.origin)) return;
+  if (url.origin !== self.location.origin) return void event.respondWith(cacheFirst(request));
+  event.respondWith(networkFirst(request, request.mode === 'navigate' ? '/' : null));
+});

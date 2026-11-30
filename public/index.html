@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/bold/style.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="offline.css">
 <!-- Fetched together, so a slow connection doesn't discover the imports one round trip at a time. -->
 <link rel="modulepreload" href="js/main.js">
 <link rel="modulepreload" href="js/config.js">
@@ -29,11 +30,17 @@
 <link rel="modulepreload" href="js/sync.js">
 <link rel="modulepreload" href="js/sound.js">
 <link rel="modulepreload" href="js/dom.js">
+<link rel="modulepreload" href="js/offline/connectivity.js">
+<link rel="modulepreload" href="js/offline/localdb.js">
+<link rel="modulepreload" href="js/offline/persist.js">
+<link rel="modulepreload" href="js/offline/register.js">
+<link rel="modulepreload" href="js/offline/window.js">
 <link rel="modulepreload" href="js/session.js">
 <link rel="modulepreload" href="js/ui/auth.js">
 <link rel="modulepreload" href="js/ui/backup.js">
 <link rel="modulepreload" href="js/ui/boot.js">
 <link rel="modulepreload" href="js/ui/confetti.js">
+<link rel="modulepreload" href="js/ui/connection.js">
 <link rel="modulepreload" href="js/ui/dialogs.js">
 <link rel="modulepreload" href="js/ui/edit.js">
 <link rel="modulepreload" href="js/ui/grid.js">
@@ -50,6 +57,8 @@
     <circle cx="22.05" cy="7.98" r="2.6"/><circle cx="13.62" cy="13.62" r="2.6"/><circle cx="7.98" cy="22.05" r="2.6"/><circle cx="6" cy="32" r="2.6"/><circle cx="7.98" cy="41.95" r="2.6"/><circle cx="13.62" cy="50.38" r="2.6"/><circle cx="22.05" cy="56.02" r="2.6"/>
   </symbol>
 </svg>
+
+<div class="conn" id="connection" role="status" aria-live="polite" hidden></div>
 
 <!-- Checking the session -->
 <div class="boot" id="boot" role="status" aria-live="polite">
@@ -218,3 +227,4 @@
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
+
