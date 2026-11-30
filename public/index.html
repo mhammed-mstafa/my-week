@@ -24,6 +24,7 @@
 <link rel="modulepreload" href="js/day.js">
 <link rel="modulepreload" href="js/moon.js">
 <link rel="modulepreload" href="js/share.js">
+<link rel="modulepreload" href="js/shareDay.js">
 <link rel="modulepreload" href="js/week.js">
 <link rel="modulepreload" href="js/api.js">
 <link rel="modulepreload" href="js/store.js">
@@ -48,6 +49,8 @@
 <link rel="modulepreload" href="js/ui/nav.js">
 <link rel="modulepreload" href="js/ui/share.js">
 <link rel="modulepreload" href="js/ui/shareCanvas.js">
+<link rel="modulepreload" href="js/ui/shareDayCanvas.js">
+<link rel="modulepreload" href="js/ui/shareDraw.js">
 <link rel="modulepreload" href="js/ui/status.js">
 <link rel="modulepreload" href="js/ui/summary.js">
 </head>
@@ -207,6 +210,13 @@
       <button type="button" class="day-chip" data-size="portrait" aria-pressed="false">عمودي</button>
       <button type="button" class="day-chip" data-size="story" aria-pressed="false">قصة</button>
     </div>
+    <!-- Only the day picture has sections to switch on and off; the week picture always shows the whole week. -->
+    <div class="seg sections" id="shareSections" role="group" aria-label="أقسام الصورة" hidden>
+      <button type="button" class="day-chip" data-sec="items" aria-pressed="true">البنود</button>
+      <button type="button" class="day-chip" data-sec="sessions" aria-pressed="true">الجلسات</button>
+      <button type="button" class="day-chip" data-sec="log" aria-pressed="true">سجل الوقت</button>
+      <button type="button" class="day-chip" data-sec="notes" aria-pressed="true">الملاحظات</button>
+    </div>
     <label class="share-opt"><input type="checkbox" id="shareNotes" checked> تضمين البدايات والنهايات المكتوبة</label>
     <p class="hint" id="shareStatus" role="status"></p>
     <div class="btn-row share-acts">
@@ -229,4 +239,3 @@
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
-

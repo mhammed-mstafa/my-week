@@ -65,8 +65,8 @@ const persister = createPersister({ db: localdb, store, sync });
 const summary = createSummary(store);
 const edit = createEdit({ store, sync, onClosed: () => renderWeek(false) });
 const grid = createGrid({ store, sync, summary, sound, onAddFirst: () => edit.openAndAdd() });
-const daybook = createDaybook({ store, sync, sound });
 const share = createShare({ store });
+const daybook = createDaybook({ store, sync, sound, onShareDay: index => share.openDay(index) });
 const nav = createNav({ store, sync, onShow: renderWeek, onExpired: expire });
 const session = createSession({
   store,
@@ -147,4 +147,3 @@ document.addEventListener('visibilitychange', () => {
 
 localdb.load().then(persister.adopt);
 createBoot({ store, session, lock: auth.lock, openFromDevice: session.startFromDevice })();
-
