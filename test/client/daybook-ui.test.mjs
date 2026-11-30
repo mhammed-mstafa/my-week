@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { BREAK_STEP_MIN, SESSION_STEP_MIN } from '../../public/js/config.js';
 
 const PUBLIC = new URL('../../public/', import.meta.url).pathname;
 const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
@@ -59,4 +60,22 @@ test('daybook type sizes step up on wider screens', () => {
 test('a break can be added right after a break: the break line is always the last row once the list has items', () => {
   assert.match(daybook, /last && day\.w\.length \? ghostBreakHtml\(full\)/);
   assert.doesNotMatch(daybook, /k === 'b'\) return;/, 'no rule that stops a break after a break');
+});
+
+test('the notes box and the time-log fields each keep their own complete rules', () => {
+  assert.match(dayCss, /\.db-notes \{[^}]*border: 1px solid var\(--rule\)[^}]*background: var\(--wash\)/, 'the notes box keeps its border and background');
+  assert.match(dayCss, /\.db-log input \{[^}]*border: 1px solid var\(--rule\)[^}]*background: var\(--wash\)/, 'the log inputs keep their border and background');
+  assert.doesNotMatch(dayCss, /\.db-notes\s*,|,\s*\.db-notes/, 'the notes box shares no selector with another part');
+});
+
+test('session arrows step by five minutes, break arrows by one minute', () => {
+  assert.equal(SESSION_STEP_MIN, 5);
+  assert.equal(BREAK_STEP_MIN, 1);
+  assert.match(daybook, /const STEP = \{ s: SESSION_STEP_MIN, b: BREAK_STEP_MIN \}/);
+  assert.match(daybook, /pend\[kind\] \+ delta \* STEP\[kind\]/, 'the step applies per kind');
+});
+
+test('the break arrows sit on the left of the ghost break pill', () => {
+  const ghost = daybook.slice(daybook.indexOf('const ghostBreakHtml'), daybook.indexOf('const pickerHtml'));
+  assert.ok(ghost.indexOf('db-brk-t') < ghost.indexOf("arrowsHtml('b')"), 'the pill comes first, so its arrows fall to its left');
 });
