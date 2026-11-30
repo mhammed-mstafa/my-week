@@ -1,26 +1,50 @@
-// "Share the week as a picture": the header button, the preview sheet, and share / save / copy.
+// "Share the week, or one day, as a picture": the buttons, the preview sheet, and share / save / copy.
 import { MESSAGES, SHARE, TIMING } from '../config.js';
 import { prevKey } from '../dates.js';
 import { $ } from '../dom.js';
 import { buildShareModel, chooseSize, shareAlt, shareFileName } from '../share.js';
+import { DEFAULT_SECTIONS, buildDayModel, chooseDaySize, dayShareAlt, dayShareFileName } from '../shareDay.js';
 import { itemsOf, weekOf } from '../store.js';
 import { elapsedDays } from '../week.js';
 import { say } from './dialogs.js';
-import { drawShare, loadShareFonts } from './shareCanvas.js';
+import { loadShareFonts } from './shareDraw.js';
+import { drawShare } from './shareCanvas.js';
+import { dayMeasure, drawShareDay } from './shareDayCanvas.js';
 
 const DEFAULT_PREFS = { size: 'auto', notes: true };
+const DEFAULT_DAY_PREFS = { size: 'auto', sections: { ...DEFAULT_SECTIONS } };
+
+const sizeOk = value => value === 'auto' || value in SHARE.SIZES;
 
 function loadPrefs() {
   try {
     const saved = JSON.parse(localStorage.getItem(SHARE.PREFS_KEY));
-    const size = saved && (saved.size === 'auto' || saved.size in SHARE.SIZES) ? saved.size : DEFAULT_PREFS.size;
-    return { size, notes: saved && typeof saved.notes === 'boolean' ? saved.notes : DEFAULT_PREFS.notes };
+    return {
+      size: saved && sizeOk(saved.size) ? saved.size : DEFAULT_PREFS.size,
+      notes: saved && typeof saved.notes === 'boolean' ? saved.notes : DEFAULT_PREFS.notes,
+    };
   } catch (_) {
     return { ...DEFAULT_PREFS };
   }
 }
-function savePrefs(prefs) {
-  try { localStorage.setItem(SHARE.PREFS_KEY, JSON.stringify(prefs)); } catch (_) { /* private mode: just not remembered */ }
+
+// The day picture remembers its own size and which sections are on, separately from the week picture.
+function loadDayPrefs() {
+  const prefs = { size: DEFAULT_DAY_PREFS.size, sections: { ...DEFAULT_SECTIONS } };
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHARE.DAY.PREFS_KEY));
+    if (saved && sizeOk(saved.size)) prefs.size = saved.size;
+    if (saved && saved.sections) {
+      for (const key of Object.keys(prefs.sections)) {
+        if (typeof saved.sections[key] === 'boolean') prefs.sections[key] = saved.sections[key];
+      }
+    }
+  } catch (_) { /* private mode: the defaults are used */ }
+  return prefs;
+}
+
+function savePrefs(key, prefs) {
+  try { localStorage.setItem(key, JSON.stringify(prefs)); } catch (_) { /* private mode: just not remembered */ }
 }
 
 // Some browsers (desktop mostly) can't hand files to the system share sheet; the button is left out there.
@@ -43,9 +67,13 @@ function saveBlob(blob, name) {
 export function createShare({ store }) {
   const dlg = $('#shareDlg'), canvas = $('#shareCanvas'), status = $('#shareStatus');
   const sendBtn = $('#shareSend'), saveBtn = $('#shareSave'), copyBtn = $('#shareCopy');
-  const prefs = loadPrefs();
+  const title = $('#shareTitle'), sizes = $('#shareSizes'), sections = $('#shareSections');
+  const notesRow = $('#shareNotes').closest('label');
+  const prefs = loadPrefs(), dayPrefs = loadDayPrefs();
   let token = 0; // a slower, older render must not overwrite a newer one
   let current = null; // { blob, name } of the picture on show
+  let mode = 'week'; // 'week' or 'day'
+  let dayIndex = 0;
 
   sendBtn.hidden = !canShareFiles;
   copyBtn.hidden = !canCopyImage;
@@ -57,14 +85,37 @@ export function createShare({ store }) {
   }
 
   function syncControls(sizeKey) {
+    const day = mode === 'day', size = day ? dayPrefs.size : prefs.size;
+    title.textContent = day ? 'مشاركة اليوم' : 'مشاركة الأسبوع';
+    sections.hidden = !day;
+    notesRow.hidden = day;
     $('#shareNotes').checked = prefs.notes;
-    document.querySelectorAll('#shareSizes [data-size]').forEach(b => {
-      const on = b.dataset.size === prefs.size;
+    sizes.querySelectorAll('[data-size]').forEach(b => {
+      const on = b.dataset.size === size;
       b.setAttribute('aria-pressed', on);
       b.textContent = b.dataset.size === 'auto' && on && sizeKey
         ? `${SHARE.SIZE_LABELS.auto} (${SHARE.SIZE_LABELS[sizeKey]})` : SHARE.SIZE_LABELS[b.dataset.size];
     });
+    if (day) {
+      sections.querySelectorAll('[data-sec]').forEach(b => b.setAttribute('aria-pressed', dayPrefs.sections[b.dataset.sec] !== false));
+    }
   }
+
+  const weekModel = () => buildShareModel({
+    items: itemsOf(store),
+    week: weekOf(store, store.cur),
+    prevWeek: weekOf(store, prevKey(store.cur)),
+    weekKey: store.cur,
+    userName: store.user && store.user.name,
+  });
+
+  const dayModel = () => buildDayModel({
+    items: itemsOf(store),
+    week: weekOf(store, store.cur),
+    weekKey: store.cur,
+    index: dayIndex,
+    userName: store.user && store.user.name,
+  });
 
   async function render() {
     const mine = ++token;
@@ -73,23 +124,28 @@ export function createShare({ store }) {
     setStatus('');
     syncControls();
     try {
-      const model = buildShareModel({
-        items: itemsOf(store),
-        week: weekOf(store, store.cur),
-        prevWeek: weekOf(store, prevKey(store.cur)),
-        weekKey: store.cur,
-        userName: store.user && store.user.name,
-      });
       await loadShareFonts();
       if (mine !== token) return;
-      const sizeKey = prefs.size === 'auto' ? chooseSize(model, prefs.notes) : prefs.size;
-      drawShare(canvas, model, sizeKey, prefs.notes);
-      canvas.setAttribute('aria-label', shareAlt(model));
+      let name = '';
+      if (mode === 'day') {
+        const model = dayModel();
+        const sizeKey = dayPrefs.size === 'auto' ? chooseDaySize(model, dayPrefs.sections, dayMeasure(canvas)) : dayPrefs.size;
+        drawShareDay(canvas, model, sizeKey, dayPrefs.sections);
+        canvas.setAttribute('aria-label', dayShareAlt(model));
+        syncControls(sizeKey);
+        name = dayShareFileName(store.cur, dayIndex);
+      } else {
+        const model = weekModel();
+        const sizeKey = prefs.size === 'auto' ? chooseSize(model, prefs.notes) : prefs.size;
+        drawShare(canvas, model, sizeKey, prefs.notes);
+        canvas.setAttribute('aria-label', shareAlt(model));
+        syncControls(sizeKey);
+        name = shareFileName(store.cur);
+      }
       const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
       if (mine !== token) return;
       if (!blob) throw new Error(MESSAGES.SHARE_FAILED);
-      current = { blob, name: shareFileName(store.cur) };
-      syncControls(sizeKey);
+      current = { blob, name };
       setReady(true);
     } catch (err) {
       if (mine !== token) return;
@@ -130,33 +186,55 @@ export function createShare({ store }) {
     btn.title = future ? MESSAGES.SHARE_FUTURE : '';
   }
 
+  // One day of the week on screen. A day that has not started yet has nothing to share.
+  function openDay(index) {
+    if (!store.user || index >= elapsedDays(store.cur)) return;
+    mode = 'day';
+    dayIndex = index;
+    dlg.showModal();
+    render();
+  }
+
   function close() {
     token++;
     if (dlg.open) dlg.close();
   }
 
   $('#shareBtn').onclick = () => {
+    mode = 'week';
     dlg.showModal();
     render();
   };
   $('#shareClose').onclick = close;
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
   dlg.addEventListener('close', () => { token++; });
-  $('#shareSizes').addEventListener('click', e => {
+  sizes.addEventListener('click', e => {
     const b = e.target.closest('[data-size]');
-    if (!b || b.dataset.size === prefs.size) return;
-    prefs.size = b.dataset.size;
-    savePrefs(prefs);
+    const chosen = mode === 'day' ? dayPrefs : prefs;
+    if (!b || b.dataset.size === chosen.size) return;
+    chosen.size = b.dataset.size;
+    savePrefs(mode === 'day' ? SHARE.DAY.PREFS_KEY : SHARE.PREFS_KEY, chosen);
+    render();
+  });
+  sections.addEventListener('click', e => {
+    const b = e.target.closest('[data-sec]');
+    if (!b) return;
+    const key = b.dataset.sec;
+    const next = { ...dayPrefs.sections, [key]: !dayPrefs.sections[key] };
+    // The picture is the day: at least one section has to stay on.
+    if (!Object.values(next).some(Boolean)) return;
+    dayPrefs.sections = next;
+    savePrefs(SHARE.DAY.PREFS_KEY, dayPrefs);
     render();
   });
   $('#shareNotes').onchange = e => {
     prefs.notes = e.target.checked;
-    savePrefs(prefs);
+    savePrefs(SHARE.PREFS_KEY, prefs);
     render();
   };
   sendBtn.onclick = send;
   saveBtn.onclick = () => current && saveBlob(current.blob, current.name);
   copyBtn.onclick = copy;
 
-  return { refresh, close };
+  return { refresh, close, openDay };
 }
