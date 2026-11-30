@@ -49,7 +49,8 @@ export function weeksDelta(pendingByWeek, weeks, itemKeys = new Set()) {
   return out;
 }
 
-// hooks: onSaved(), onStatus(status), onExpired(), onRemoteChange(), isEditingItems()
+// hooks: onSaved(), onStatus(status), onExpired(), onRemoteChange(), isEditingItems(),
+// and optional: onPersist() (something worth keeping on the device changed), isOffline() (the server can't be reached)
 export function createSync(store, hooks) {
   const dirty = new Map(); // weekKey -> { checks: Set<itemId>, start: Set<itemId>, end: Set<itemId> }
   const loaded = new Set();
@@ -64,7 +65,11 @@ export function createSync(store, hooks) {
 
   const hasDirty = () => !!baseItems || itemWeeks.size > 0 || dirty.size > 0;
   const idle = async () => { while (inflight) await sleep(TIMING.IDLE_POLL_MS); };
-  const notifyStatus = () => hooks.onStatus(status);
+  const persist = () => { if (hooks.onPersist) hooks.onPersist(); };
+  const offline = () => !!(hooks.isOffline && hooks.isOffline());
+  // While offline the connection indicator says so; a failed save is not an error then, it is just waiting.
+  const shownStatus = () => (offline() ? { ...status, saveFailed: false } : status);
+  const notifyStatus = () => hooks.onStatus(shownStatus());
   const stopTimers = () => { clearTimeout(pushTimer); clearTimeout(retryTimer); };
   const clearStatus = () => { status.saveFailed = status.limitHit = status.loadFailed = false; notifyStatus(); };
   const forgetRequests = () => { epoch++; pendingLoads.clear(); };
@@ -88,6 +93,7 @@ export function createSync(store, hooks) {
     adoptRows(k);
     if (!dirty.has(k)) dirty.set(k, newDirtyFields());
     dirty.get(k)[field].add(id);
+    persist();
     schedulePush();
   }
   // The rows of week k changed (added, renamed, reordered, days...).
@@ -105,11 +111,13 @@ export function createSync(store, hooks) {
       }
     }
     itemWeeks.add(k);
+    persist();
     schedulePush();
   }
   // The notebook's starting rows (a new account, or after erasing everything).
   function markBaseDirty(items) {
     baseItems = items;
+    persist();
     schedulePush();
   }
   function remerge(pendingByWeek) {
@@ -186,6 +194,7 @@ export function createSync(store, hooks) {
       }
     }
     notifyStatus();
+    persist();
   }
 
   // keepalive (page hiding): send what's dirty even if a request is in flight (the page may not live to wait for it).
@@ -252,11 +261,42 @@ export function createSync(store, hooks) {
     const merged = mergeWeek(store.state.weeks[k], serverWeek, dirty.get(k), itemWeeks.has(k));
     if (merged) store.state.weeks[k] = merged;
     else delete store.state.weeks[k];
+    persist();
+  }
+
+  // What is still waiting to be sent, as plain data (for keeping on the device). Null while a save is on its way:
+  // those edits are neither pending nor confirmed yet, so the caller should wait and ask again.
+  function exportPending() {
+    if (inflight) return null;
+    const out = {};
+    for (const [k, marks] of dirty) out[k] = Object.fromEntries(WEEK_FIELDS.map(f => [f, [...marks[f]]]));
+    return { base: baseItems, itemWeeks: [...itemWeeks], dirty: out };
+  }
+
+  // The other direction: edits made in an earlier visit (or offline) come back as pending and are sent when possible.
+  // Anything that doesn't have the expected shape is ignored, never trusted.
+  function restorePending(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    if (Array.isArray(saved.base)) baseItems = saved.base;
+    if (Array.isArray(saved.itemWeeks)) saved.itemWeeks.forEach(k => { if (typeof k === 'string') itemWeeks.add(k); });
+    for (const [k, fields] of Object.entries(saved.dirty && typeof saved.dirty === 'object' ? saved.dirty : {})) {
+      if (!fields || typeof fields !== 'object') continue;
+      for (const f of WEEK_FIELDS) {
+        if (!Array.isArray(fields[f])) continue;
+        fields[f].forEach(id => {
+          if (typeof id !== 'string') return;
+          if (!dirty.has(k)) dirty.set(k, newDirtyFields());
+          dirty.get(k)[f].add(id);
+        });
+      }
+    }
+    if (hasDirty()) schedulePush();
   }
 
   // One request per key, however many callers ask; a result never replaces a week that is already loaded.
   function loadWeeks(keys) {
-    const need = keys.filter(k => !loaded.has(k));
+    // Offline, a week kept on the device is as good as it gets; it is refreshed when the connection returns.
+    const need = keys.filter(k => !loaded.has(k) && !(offline() && store.state.weeks[k]));
     const fresh = need.filter(k => !pendingLoads.has(k));
     if (fresh.length) {
       const ep = epoch;
@@ -273,8 +313,8 @@ export function createSync(store, hooks) {
   }
 
   // Coming back to the tab: pick up what other devices changed. Other weeks are refetched when visited.
-  async function resync() {
-    if (!store.user || paused || Date.now() - lastSync < TIMING.RESYNC_MIN_GAP_MS) return;
+  async function resync(force = false) {
+    if (!store.user || paused || (!force && Date.now() - lastSync < TIMING.RESYNC_MIN_GAP_MS)) return;
     if (inflight) return; // the GET could read data from before our own save lands
     lastSync = Date.now();
     const ep = epoch, pc = pushCount, nav = store.navSeq, at = store.cur, prev = prevKey(at);
@@ -352,6 +392,8 @@ export function createSync(store, hooks) {
   return {
     hasDirty, schedulePush, markDirty, markItemsDirty, markBaseDirty, applyForward, push, pushOnHide, flush,
     whilePaused, discardPending, loadWeeks, resync, adoptSession, setLoaded, clear, setLoadFailed,
+    exportPending, restorePending, refreshStatus: notifyStatus,
     epoch: () => epoch,
   };
 }
+

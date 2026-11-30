@@ -23,7 +23,7 @@ function legacyNotebook() {
   }
 }
 
-export function createSession({ store, sync, onReady }) {
+export function createSession({ store, sync, onReady, localdb }) {
   // One request: who I am + my rows + the given week and the one before it. The screen only ever shows
   // what the server returned (never an object from a file or localStorage), so it is always cleaned data.
   async function load(weekKey) {
@@ -69,5 +69,23 @@ export function createSession({ store, sync, onReady }) {
     onReady(true);
   }
 
-  return { load, start };
+  // No connection at start-up: open the notebook kept on this device, edits still waiting to be sent included.
+  // Returns false when there is nothing usable (never signed in here, or today's week isn't kept).
+  async function startFromDevice() {
+    const record = localdb ? await localdb.load() : null;
+    const thisWeek = todayKey();
+    if (!record || !record.weeks[thisWeek]) return false;
+    sync.adoptSession([]); // nothing counts as loaded: every week is refreshed (and merged with pending edits) once online
+    store.user = record.user;
+    store.state = { weeks: record.weeks };
+    sync.restorePending(record.pending);
+    store.cur = store.target = thisWeek;
+    sync.setLoadFailed(false);
+    document.body.classList.remove('locked', 'booting');
+    onReady(true);
+    return true;
+  }
+
+  return { load, start, startFromDevice };
 }
+

@@ -1,6 +1,11 @@
 // Every server route the client uses. A hung request must not freeze saving: a timeout counts as a network failure.
 import { MESSAGES, TIMING } from './config.js';
 
+// Told after every request whether the server answered at all (any status) or the network failed.
+// The offline indicator and the retry logic are built on this, not on the browser's own online flag.
+let networkListener = () => {};
+export const onNetworkResult = fn => { networkListener = fn; };
+
 const timeoutSignal = ms => (typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined);
 
 // The server's reason for ending a session ("your account was suspended"), kept for the one place that shows the
@@ -23,8 +28,10 @@ async function request(path, { method = 'GET', body, keepalive = false, timeoutM
       keepalive,
       signal: timeoutSignal(timeoutMs),
     });
+    networkListener(true);
     try { data = await response.json(); } catch (e) { if (response.ok) throw e; }
   } catch (_) {
+    if (!response) networkListener(false);
     throw new Error(MESSAGES.OFFLINE);
   }
   if (!response.ok) {
@@ -67,3 +74,4 @@ export const adminResetPassword = id => request(`/admin/users/${id}/reset-passwo
 export const adminRevokeSessions = id => request(`/admin/users/${id}/revoke-sessions`, { method: 'POST' });
 export const adminDeleteUser = id => request(`/admin/users/${id}`, { method: 'DELETE' });
 export const adminAudit = params => request('/admin/audit' + qs(params));
+
