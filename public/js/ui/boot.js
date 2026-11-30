@@ -1,6 +1,6 @@
 // The first moments after opening the page. The login form is shown only when the server says "not signed in"
 // (401). While the answer is on its way the page shows a placeholder; if the server can't be reached it says so
-// and offers a retry instead of the form.
+// and offers a retry instead of the form (or, when this device kept the notebook, opens that).
 import { isPermanent } from '../api.js';
 import { TIMING } from '../config.js';
 import { $ } from '../dom.js';
@@ -15,7 +15,7 @@ function showBootView(failure) {
   if (failure) $('#bootRetry').focus();
 }
 
-export function createBoot({ store, session, lock }) {
+export function createBoot({ store, session, lock, openFromDevice = async () => false }) {
   let running = false;
 
   async function boot() {
@@ -29,7 +29,11 @@ export function createBoot({ store, session, lock }) {
         } catch (e) {
           // Permanent answers (401, other 4xx) and failures after the session loaded go to the form as before.
           if (isPermanent(e) || store.user) return lock(e.status === 401 && e.code !== 'disabled' ? '' : e.message);
-          if (attempt >= TIMING.BOOT_RETRY_MS.length) return showBootView(e.message);
+          if (attempt >= TIMING.BOOT_RETRY_MS.length) {
+            // Can't reach the server: open what this device kept from the last visit, if there is any.
+            if (await openFromDevice()) return;
+            return showBootView(e.message);
+          }
           await sleep(TIMING.BOOT_RETRY_MS[attempt]);
         }
       }
@@ -46,3 +50,4 @@ export function createBoot({ store, session, lock }) {
 
   return boot;
 }
+
