@@ -25,6 +25,16 @@ const hijriFormat = (() => {
 })();
 // "ربيع الآخر 1448" for the week that starts on this key, or '' where the calendar is missing.
 export const weekHijriText = k => (hijriFormat ? hijriFormat.format(fromKey(k)) : '');
+
+const dayFormat = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+// "الثلاثاء، 1 ديسمبر 2026" for one day of the week that starts on this key.
+export const dayText = (k, i) => dayFormat.format(addDays(fromKey(k), i));
+const dayHijriFormat = (() => {
+  try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  catch (_) { return null; }
+})();
+// "21 جمادى الآخرة 1448 هـ" for the same day, or '' where the calendar is missing.
+export const dayHijriText = (k, i) => (dayHijriFormat ? dayHijriFormat.format(addDays(fromKey(k), i)) : '');
 // 0 = Saturday .. 6 = Friday
 export const dayIndex = d => (d.getDay() + 1) % 7;
 const weekStart = d => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -dayIndex(d));
