@@ -515,10 +515,14 @@ a.btn { text-decoration: none; }
 .db-total { font-weight: 600; }
 .db-err { margin: var(--space-sm) 0 0; color: var(--danger); font-size: 13px; }
 .db-tools { display: flex; gap: var(--space-xs); margin-bottom: var(--space-sm); }
-.db-notes, .db-log input,   border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash); padding: 0 10px; min-width: 0; font-size: 16px;
+
+/* الملاحظات: قواعدها الخاصة بها وحدها، لا تُدمج مع محددات جزء آخر حتى لا يتأثر شكلها بتعديل غيرها */
+.db-notes {
+  width: 100%; min-height: 140px; padding: var(--space-md);
+  border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash);
+  font-family: inherit; font-size: 16px; line-height: 1.8; resize: vertical;
 }
-.db-notes { width: 100%; padding: var(--space-md); line-height: 1.8; resize: vertical; min-height: 140px; font-family: inherit; }
-.db-notes:focus, .db-log input:focus { outline: none; border-color: var(--moon); }
+.db-notes:focus { outline: none; border-color: var(--moon); }
 /* زر أصغر لإضافات قسم اليوم */
 .btn.compact { height: 36px; padding: 0 12px; font-size: 13px; gap: 6px; }
 
@@ -527,7 +531,13 @@ a.btn { text-decoration: none; }
 .db-log { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: end; }
 .db-log label { display: flex; flex-direction: column; min-width: 0; width: calc((100% - 2 * var(--space-sm)) / 3); }
 .db-log label span { font-size: 11px; color: var(--ink-2); }
-.db-log input { height: 40px; width: 100%; color-scheme: dark; }
+/* حقول سجل الوقت: قواعدها الخاصة بها وحدها، مستقلة عن الملاحظات والجلسات */
+.db-log input {
+  height: 40px; width: 100%; min-width: 0; padding: 0 10px;
+  border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash);
+  font-size: 16px; color-scheme: dark;
+}
+.db-log input:focus { outline: none; border-color: var(--moon); }
 .db-log .db-what { order: 4; flex: 1 1 100%; }
 .db-log .sm-btn { order: 3; margin-inline-start: auto; height: 40px; min-width: 40px; }
 .db-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); }
