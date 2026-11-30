@@ -4,7 +4,7 @@
 // Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
 // slow or gone. Anything from another origin: saved copy first, refreshed in the background.
 // Bump VERSION to drop every saved file.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const FILES = `mw-files-${VERSION}`;
 const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -79,6 +79,19 @@ self.addEventListener('install', event => {
     await Promise.all(PRECACHE.map(path => cache.add(path).catch(() => {})));
     await self.skipWaiting();
   })());
+});
+
+// The page asks for this after it loads online: anything in PRECACHE that is missing (a failed or interrupted
+// install, a cleared cache) is fetched again, so the app never stays half saved.
+async function fillMissing() {
+  const cache = await caches.open(FILES);
+  await Promise.all(PRECACHE.map(async path => {
+    if (!(await cache.match(path))) await cache.add(path).catch(() => {});
+  }));
+}
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'warm') event.waitUntil(fillMissing());
 });
 
 self.addEventListener('activate', event => {
