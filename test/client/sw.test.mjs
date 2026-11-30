@@ -72,13 +72,13 @@ test('offline page loads fall back to the saved start page', async () => {
 test('install keeps going when one file is missing, and activate removes old caches', async () => {
   const sw = load({ fetchImpl: async url => (url.endsWith('/icon-512.png') ? new Response('', { status: 404 }) : new Response('ok', { status: 200 })) });
   await sw.run('install', {});
-  const files = [...sw.store.get('mw-files-v1').keys()];
+  const files = [...sw.store.get('mw-files-v2').keys()];
   assert.ok(files.length > 10);
   assert.ok(!files.some(u => u.endsWith('icon-512.png')));
   sw.store.set('mw-files-v0', new Map());
   await sw.run('activate', {});
   assert.ok(!sw.store.has('mw-files-v0'));
-  assert.ok(sw.store.has('mw-files-v1'));
+  assert.ok(sw.store.has('mw-files-v2'));
 });
 
 test('the precache list covers every module and every preloaded file', () => {
@@ -90,4 +90,24 @@ test('the precache list covers every module and every preloaded file', () => {
   for (const [, href] of html.matchAll(/rel="modulepreload" href="([^"]+)"/g)) assert.ok(list.includes('/' + href), href);
   for (const [, href] of html.matchAll(/rel="stylesheet" href="([a-z.]+\.css)"/g)) assert.ok(list.includes('/' + href), href);
   for (const p of list) if (p.startsWith('/js/')) assert.ok(modules.includes(p), `${p} does not exist`);
+});
+
+test('fonts are self-hosted: the pages load no outside font files, and every font file is precached', () => {
+  const list = [...source.match(/const PRECACHE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
+  for (const page of ['index.html', 'admin.html']) {
+    const html = readFileSync(join(PUBLIC, page), 'utf8');
+    assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com/, `${page} still loads fonts from another origin`);
+    assert.match(html, /fonts\/fonts\.css/);
+  }
+  const fontFiles = readdirSync(join(PUBLIC, 'fonts')).filter(f => f.endsWith('.woff2'));
+  assert.ok(fontFiles.length > 0);
+  for (const f of fontFiles) assert.ok(list.includes(`/fonts/${f}`), `${f} is missing from PRECACHE`);
+  for (const css of readdirSync(join(PUBLIC, 'fonts')).filter(f => f.endsWith('.css'))) {
+    const text = readFileSync(join(PUBLIC, 'fonts', css), 'utf8');
+    for (const [, file] of text.matchAll(/url\(['"]?\.?\/?([^'")#]+\.woff2)/g)) assert.ok(fontFiles.includes(file), `${css} points at missing ${file}`);
+  }
+});
+
+test('the saved-files version was bumped when the font files were added', () => {
+  assert.notEqual(source.match(/const VERSION = '([^']+)'/)[1], 'v1');
 });
