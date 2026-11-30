@@ -89,7 +89,8 @@ export function createDaybook({ store, sync, sound }) {
     `<button type="button" class="${cls('db-preset', m === pend[kind] && 'sel')}" data-act="preset" data-k="${kind}" data-m="${m}" aria-pressed="${m === pend[kind]}">${m}</button>`).join('')}</div>`;
 
   // Groups of sessions are panels; a break is a line below its group; the "+" ring is always inside the last group,
-  // or starts a new group right under a break that ends the day.
+  // or starts a new group right under the breaks that end the day. The "+ break" line is always the last row, so
+  // breaks can follow each other.
   const sessionsHtml = day => {
     const stats = sessionStats(day.w);
     const segs = groupSessions(day.w);
@@ -100,7 +101,7 @@ export function createDaybook({ store, sync, sound }) {
     const parts = segs.map((g, n) => {
       if (g.type === 'break') return breakHtml(g.item);
       const last = n === lastSet;
-      return `<div class="db-set">${g.items.map(sessionHtml).join('')}${last ? ghostSessionHtml(full) : ''}</div>${last && pick === 's' ? pickerHtml('s') : ''}${last && endsWithSet ? ghostBreakHtml(full) + (pick === 'b' ? pickerHtml('b') : '') : ''}`;
+      return `<div class="db-set">${g.items.map(sessionHtml).join('')}${last ? ghostSessionHtml(full) : ''}</div>${last && pick === 's' ? pickerHtml('s') : ''}${last && day.w.length ? ghostBreakHtml(full) + (pick === 'b' ? pickerHtml('b') : '') : ''}`;
     }).join('');
     return `<p class="db-err" role="alert" hidden></p>
       <div class="db-list">${parts}</div>
@@ -217,8 +218,8 @@ export function createDaybook({ store, sync, sound }) {
     const minutes = parseMinutes(pend[kind]);
     if (minutes === null) return showError(`اكتب عدد دقائق من 1 إلى ${LIMITS.MAX_SESSION_MIN}`);
     const day = edit();
-    // A break only follows sessions, never another break.
-    if (kind === 'b' && (!day.w.length || day.w[day.w.length - 1].k === 'b')) return;
+    // A break needs something before it (breaks may follow each other).
+    if (kind === 'b' && !day.w.length) return;
     if (!addToList(day.w, kind === 'b' ? newBreak(minutes) : newSession(minutes))) return;
     pick = null;
     saved();
