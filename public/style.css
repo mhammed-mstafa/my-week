@@ -322,6 +322,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .share-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-2); background: var(--bg); }
 .share-wait[hidden] { display: none; }
 .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
+.seg.sections { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .seg .day-chip { font-size: 14px; }
 .share-opt { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; font-size: 14px; color: var(--ink-2); }
 .share-opt input { width: 20px; height: 20px; flex: none; accent-color: var(--moon); }
@@ -496,6 +497,9 @@ a.btn { text-decoration: none; }
 /* المقاسات الأساسية للهاتف (أصغر)، وتكبر من 560px لأعلى */
 .daybook { margin-top: var(--space-2xl); }
 .daybook h3 { margin: 0 0 var(--space-md); font: 700 18px/1.4 var(--hand); }
+.db-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.db-head h3 { margin: 0; }
+.db-head .btn[disabled] { opacity: .4; }
 .db-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs); margin-bottom: var(--space-sm); }
 .db-day {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; padding: var(--space-xs) 0;
