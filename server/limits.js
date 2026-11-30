@@ -8,6 +8,12 @@ module.exports = {
   PASSWORD_MIN: 8,
   PASSWORD_MAX: 128,
   MAX_WEEKS_PER_SAVE: 20,
+  // The per-day section (notes, time log, work sessions).
+  MAX_DAY_NOTES: 5000,
+  MAX_LOG_ROWS: 30,
+  MAX_LOG_TEXT: 100,
+  MAX_SESSIONS: 40,
+  MAX_SESSION_MIN: 240,
   MAX_IMPORT_WEEKS: 2000,
   // Admin dashboard.
   ADMIN_PAGE_SIZE: 20,

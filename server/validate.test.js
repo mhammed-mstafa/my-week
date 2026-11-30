@@ -36,7 +36,7 @@ test('cleanWeek clamps checks to 0/1/2 x 7 and drops bad ids', () => {
 
 test('cleanWeek ignores a __proto__ key from parsed JSON', () => {
   const w = cleanWeek(JSON.parse('{"checks":{"__proto__":[1]},"start":{"__proto__":"x"},"end":{}}'));
-  assert.deepEqual(w, { checks: {}, start: {}, end: {} });
+  assert.deepEqual(w, { checks: {}, start: {}, end: {}, day: {} });
 });
 
 test('weekFieldPaths builds dotted $set paths for only the fields present', () => {

@@ -1,12 +1,15 @@
 // Input sanitizing: the client is untrusted, so every shape that reaches Mongo is rebuilt here.
-const { MAX_ITEMS, MAX_NAME, MAX_TEXT, MAX_USER_NAME, MAX_EMAIL, ADMIN_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE, ADMIN_MAX_QUERY, ADMIN_MAX_PAGE } = require('./limits');
+const { MAX_DAY_NOTES, MAX_LOG_ROWS, MAX_LOG_TEXT, MAX_SESSIONS, MAX_SESSION_MIN, MAX_ITEMS, MAX_NAME, MAX_TEXT, MAX_USER_NAME, MAX_EMAIL, ADMIN_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE, ADMIN_MAX_QUERY, ADMIN_MAX_PAGE } = require('./limits');
 const { isEmail } = require('./email');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const okId = id => typeof id === 'string' && ID_RE.test(id) && id !== '__proto__';
 const PERIODS = ['sobh', 'dhuhr', 'asr', 'maghrib', 'isha'];
-const FIELDS = ['checks', 'start', 'end'];
+const FIELDS = ['checks', 'start', 'end', 'day'];
+const DAY_TYPES = ['notes', 'log', 'sessions'];
+const DAY_ID_RE = /^d[0-6]$/;
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 // Bounds each user to ~4,300 week docs.
 const MIN_WEEK = '2020-01-01', MAX_WEEK = '2100-12-31';
 const SATURDAY = 6;
@@ -40,9 +43,33 @@ function cleanItems(items) {
   return out;
 }
 
+// One day's section, rebuilt field by field. Switching the type never deletes the other types' content, so all
+// three live side by side: t = chosen type, n = notes, l = time log rows, w = work sessions and breaks.
+function cleanDay(d) {
+  if (!isObj(d)) return null;
+  const out = { t: DAY_TYPES.includes(d.t) ? d.t : '', n: typeof d.n === 'string' ? d.n.slice(0, MAX_DAY_NOTES) : '', l: [], w: [] };
+  if (Array.isArray(d.l)) {
+    for (const r of d.l.slice(0, MAX_LOG_ROWS)) {
+      if (!isObj(r)) continue;
+      out.l.push({
+        s: typeof r.s === 'string' && TIME_RE.test(r.s) ? r.s : '',
+        e: typeof r.e === 'string' && TIME_RE.test(r.e) ? r.e : '',
+        x: typeof r.x === 'string' ? r.x.slice(0, MAX_LOG_TEXT) : '',
+      });
+    }
+  }
+  if (Array.isArray(d.w)) {
+    for (const r of d.w.slice(0, MAX_SESSIONS)) {
+      if (!isObj(r) || !Number.isInteger(r.m) || r.m < 1 || r.m > MAX_SESSION_MIN) continue;
+      out.w.push({ k: r.k === 'b' ? 'b' : 's', m: r.m, d: r.k !== 'b' && (r.d === 1 || r.d === true) ? 1 : 0 });
+    }
+  }
+  return out;
+}
+
 function cleanWeek(w) {
   if (!isObj(w)) return null;
-  const out = { checks: {}, start: {}, end: {} };
+  const out = { checks: {}, start: {}, end: {}, day: {} };
   if (isObj(w.checks)) {
     for (const [id, arr] of Object.entries(w.checks).slice(0, MAX_ITEMS)) {
       if (!okId(id) || !Array.isArray(arr)) continue;
@@ -53,6 +80,12 @@ function cleanWeek(w) {
     if (!isObj(w[f])) continue;
     for (const [id, v] of Object.entries(w[f]).slice(0, MAX_ITEMS)) {
       if (okId(id) && typeof v === 'string') out[f][id] = v.slice(0, MAX_TEXT);
+    }
+  }
+  if (isObj(w.day)) {
+    for (const [id, v] of Object.entries(w.day)) {
+      const day = DAY_ID_RE.test(id) ? cleanDay(v) : null;
+      if (day) out.day[id] = day;
     }
   }
   // The week's own habit rows. Absent when the client sent only boxes/notes.
@@ -132,4 +165,4 @@ function cleanUserPatch(body) {
   return Object.keys(out).length ? out : null;
 }
 
-module.exports = { isObjectId, escapeRegex, parseUserListQuery, cleanUserPatch, USER_SORTS, ALL_DAYS, isWeekKey, cleanItems, cleanWeek, weekFieldPaths, parseKeys, isObj };
+module.exports = { isObjectId, escapeRegex, parseUserListQuery, cleanUserPatch, USER_SORTS, ALL_DAYS, isWeekKey, cleanItems, cleanWeek, cleanDay, weekFieldPaths, parseKeys, isObj };
