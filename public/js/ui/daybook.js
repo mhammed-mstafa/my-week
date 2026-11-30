@@ -59,14 +59,16 @@ export function createDaybook({ store, sync, sound }) {
     return `<div class="db-rows">${day.l.map(logRowHtml).join('')}</div>
       <p class="db-err" role="alert" hidden></p>
       <div class="db-foot">
-        <button type="button" class="btn" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
+        <button type="button" class="btn compact" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
         <span class="db-total">${mins ? `المجموع: ${formatDuration(mins)} ساعة` : ''}</span>
       </div>`;
   };
 
+  // A session is a free-standing circle holding its minutes; a tap marks it done (colour only, no size change).
   const sessionHtml = r => `<span class="db-sess"><button type="button" class="${cls('db-s', r.d === 1 && 'done')}" data-act="tick-s" data-i="${r.index}"
-      aria-pressed="${r.d === 1}" aria-label="جلسة ${r.m} دقيقة"><i class="ph-bold ph-check"></i>${r.m} د</button><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الجلسة"><i class="ph-bold ph-x"></i></button></span>`;
-  const breakHtml = r => `<span class="db-brk">استراحة ${r.m} د<button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الاستراحة"><i class="ph-bold ph-x"></i></button></span>`;
+      aria-pressed="${r.d === 1}" aria-label="جلسة ${r.m} دقيقة"><b>${r.m}</b><small>دقيقة</small></button><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الجلسة"><i class="ph-bold ph-x"></i></button></span>`;
+  // A break is a plain line with its text in the middle, not a pill.
+  const breakHtml = r => `<span class="db-brk"><span class="db-brk-t">استراحة ${r.m} د</span><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الاستراحة"><i class="ph-bold ph-x"></i></button></span>`;
   const sessionsHtml = day => {
     const stats = sessionStats(day.w);
     const list = groupSessions(day.w).map(g => (g.type === 'set'
@@ -75,9 +77,9 @@ export function createDaybook({ store, sync, sound }) {
     const full = day.w.length >= LIMITS.MAX_SESSIONS;
     return `<div class="db-add">
         <label><input type="number" inputmode="numeric" min="1" max="${LIMITS.MAX_SESSION_MIN}" value="${SESSION_DEFAULT_MIN}" data-m="s" aria-label="دقائق الجلسة"><span>د</span></label>
-        <button type="button" class="btn primary" data-act="add-s" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> جلسة</button>
+        <button type="button" class="btn primary compact" data-act="add-s" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> جلسة</button>
         <label><input type="number" inputmode="numeric" min="1" max="${LIMITS.MAX_SESSION_MIN}" value="${BREAK_DEFAULT_MIN}" data-m="b" aria-label="دقائق الاستراحة"><span>د</span></label>
-        <button type="button" class="btn" data-act="add-b" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> استراحة</button>
+        <button type="button" class="btn compact" data-act="add-b" ${full ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> استراحة</button>
       </div>
       <p class="db-err" role="alert" hidden></p>
       <div class="db-list">${list || '<p class="db-hint">أضف جلسة بعدد الدقائق، ثم اضغط عليها لتعليمها منجزة.</p>'}</div>
