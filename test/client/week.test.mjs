@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  activeDays, activeOnDay, allDaysOn, dayOn, toggleAllDays, toggleDay, checksOf, doneByDay, elapsedDays, emptyWeek, ensureChecks, isNotebook, nextCheck, periodOf, startValue, summarize, todayIndexIn,
+  activeDays, activeOnDay, allDaysOn, dayOn, defaultItems, toggleAllDays, toggleDay, checksOf, doneByDay, elapsedDays, emptyWeek, ensureChecks, isNotebook, nextCheck, periodOf, startValue, summarize, todayIndexIn,
 } from '../../public/js/week.js';
+import { ALL_DAYS, PERIODS } from '../../public/js/config.js';
 
 const week = (over = {}) => ({ ...emptyWeek(), ...over });
 
@@ -110,6 +111,18 @@ test('doneByDay ignores boxes on days a habit is not tracked on', () => {
   const items = [{ id: 'a', days: 0b0000001 }, { id: 'b' }];
   const w = week({ checks: { a: [1, 1, 0, 0, 0, 0, 0], b: [1, 1, 0, 0, 0, 0, 0] } });
   assert.deepEqual(doneByDay(items, w), [2, 1, 0, 0, 0, 0, 0]);
+});
+
+test('defaultItems is a small generic starter set of valid fresh items', () => {
+  const items = defaultItems();
+  assert.deepEqual(items.map(i => i.name), ['رياضة', 'مذاكرة / شغل', 'قراءة', 'نوم بدري']);
+  for (const it of items) {
+    assert.ok(PERIODS[it.period], `unknown period ${it.period}`);
+    assert.equal(it.days, ALL_DAYS);
+    assert.equal(typeof it.track, 'boolean');
+  }
+  assert.equal(new Set(items.map(i => i.id)).size, items.length); // unique ids
+  assert.notEqual(defaultItems()[0].id, items[0].id); // a fresh set each call, not shared rows
 });
 
 test('toggleAllDays selects every day, and clearing all keeps the first day', () => {
