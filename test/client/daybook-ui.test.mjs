@@ -55,3 +55,8 @@ test('daybook type sizes step up on wider screens', () => {
   assert.match(wide, /\.daybook h3 \{ font-size: 20px; \}/, 'heading grows on wide screens');
   assert.match(dayCss.slice(0, dayCss.indexOf('@media (min-width: 560px)')), /\.daybook h3 \{[^}]*18px/, 'heading is smaller on phones');
 });
+
+test('a break can be added right after a break: the break line is always the last row once the list has items', () => {
+  assert.match(daybook, /last && day\.w\.length \? ghostBreakHtml\(full\)/);
+  assert.doesNotMatch(daybook, /k === 'b'\) return;/, 'no rule that stops a break after a break');
+});
