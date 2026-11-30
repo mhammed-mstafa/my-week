@@ -13,6 +13,7 @@ function load({ fetchImpl = async () => new Response('net', { status: 200 }) } =
   const listeners = {};
   const cache = name => ({
     put: async (req, res) => { (store.get(name) || store.set(name, new Map()).get(name)).set(typeof req === 'string' ? req : req.url, res); },
+    match: async path => { const r = store.get(name)?.get(new URL(typeof path === 'string' ? path : path.url, 'https://app.test').href); return r && r.clone(); },
     add: async path => {
       const res = await fetchImpl(new URL(path, 'https://app.test').href);
       if (!res.ok) throw new Error('bad');
@@ -72,13 +73,13 @@ test('offline page loads fall back to the saved start page', async () => {
 test('install keeps going when one file is missing, and activate removes old caches', async () => {
   const sw = load({ fetchImpl: async url => (url.endsWith('/icon-512.png') ? new Response('', { status: 404 }) : new Response('ok', { status: 200 })) });
   await sw.run('install', {});
-  const files = [...sw.store.get('mw-files-v2').keys()];
+  const files = [...sw.store.get('mw-files-v3').keys()];
   assert.ok(files.length > 10);
   assert.ok(!files.some(u => u.endsWith('icon-512.png')));
   sw.store.set('mw-files-v0', new Map());
   await sw.run('activate', {});
   assert.ok(!sw.store.has('mw-files-v0'));
-  assert.ok(sw.store.has('mw-files-v2'));
+  assert.ok(sw.store.has('mw-files-v3'));
 });
 
 test('the precache list covers every module and every preloaded file', () => {
@@ -109,5 +110,17 @@ test('fonts are self-hosted: the pages load no outside font files, and every fon
 });
 
 test('the saved-files version was bumped when the font files were added', () => {
-  assert.notEqual(source.match(/const VERSION = '([^']+)'/)[1], 'v1');
+  assert.notEqual(source.match(/const VERSION = '([^']+)'/)[1], 'v2');
+});
+
+test('a warm message fills in files a failed install left out, and keeps what is saved', async () => {
+  let broken = true;
+  const sw = load({ fetchImpl: async url => (broken && url.endsWith('/fonts/Phosphor.woff2') ? new Response('', { status: 404 }) : new Response('ok', { status: 200 })) });
+  await sw.run('install', {});
+  const url = 'https://app.test/fonts/Phosphor.woff2';
+  assert.ok(!sw.store.get('mw-files-v3').has(url));
+  broken = false;
+  await sw.run('message', { data: { type: 'warm' } });
+  assert.ok(sw.store.get('mw-files-v3').has(url));
+  await sw.run('message', { data: { type: 'other' } }).catch(() => {});
 });
