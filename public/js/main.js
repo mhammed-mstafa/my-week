@@ -3,6 +3,7 @@ import { takeAuthNotice } from './api.js';
 import { MESSAGES, TIMING } from './config.js';
 import { fromKey, keyOf, todayKey, weekKeyOf } from './dates.js';
 import { createSession } from './session.js';
+import { createSound } from './sound.js';
 import { createStore } from './store.js';
 import { createSync } from './sync.js';
 import { createAuth } from './ui/auth.js';
@@ -18,6 +19,16 @@ import { createSummary } from './ui/summary.js';
 
 initDialogs();
 
+const sound = createSound();
+// Browsers only start audio after a tap: unlock on the first one.
+addEventListener('pointerdown', sound.unlock, { once: true, capture: true });
+const soundToggle = document.querySelector('#soundToggle');
+soundToggle.checked = sound.isEnabled();
+soundToggle.addEventListener('change', () => {
+  sound.setEnabled(soundToggle.checked);
+  if (soundToggle.checked) sound.play('check');
+});
+
 const expire = () => auth.lock(takeAuthNotice() || MESSAGES.SESSION_EXPIRED);
 const store = createStore();
 const sync = createSync(store, {
@@ -30,7 +41,7 @@ const sync = createSync(store, {
 
 const summary = createSummary(store);
 const edit = createEdit({ store, sync, onClosed: () => renderWeek(false) });
-const grid = createGrid({ store, sync, summary, onAddFirst: () => edit.openAndAdd() });
+const grid = createGrid({ store, sync, summary, sound, onAddFirst: () => edit.openAndAdd() });
 const share = createShare({ store });
 const nav = createNav({ store, sync, onShow: renderWeek, onExpired: expire });
 const session = createSession({ store, sync, onReady: renderWeek });
