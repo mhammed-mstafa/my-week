@@ -7,6 +7,8 @@ const weekSchema = new mongoose.Schema({
   checks: { type: mongoose.Schema.Types.Mixed, default: {} },
   start: { type: mongoose.Schema.Types.Mixed, default: {} },
   end: { type: mongoose.Schema.Types.Mixed, default: {} },
+  // Per-day section, keyed d0 (Saturday) .. d6 (Friday): { t: type, n: notes, l: time log rows, w: work sessions }.
+  day: { type: mongoose.Schema.Types.Mixed, default: {} },
   // This week's own habit rows. A doc without it predates per-week rows and reads Settings.items.
   items: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true, minimize: false });
