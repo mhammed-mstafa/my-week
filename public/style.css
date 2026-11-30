@@ -491,3 +491,74 @@ a.btn { text-decoration: none; }
   0% { opacity: 1; transform: translate(0, 0) rotate(0); }
   100% { opacity: 0; transform: translate(var(--dx), 105vh) rotate(540deg); }
 }
+
+/* ---------- قسم اليوم: ملاحظات، سجل الوقت، جلسات العمل ---------- */
+.daybook { margin-top: var(--space-2xl); }
+.daybook h3 { margin: 0 0 var(--space-md); font: 700 20px/1.4 var(--hand); }
+.db-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs); margin-bottom: var(--space-md); }
+.db-day {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; padding: var(--space-xs) 0 var(--space-sm);
+  min-height: 56px; border-radius: var(--r-sm); border: 1px solid var(--rule); background: none; color: var(--ink-2);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.db-day b { font-size: 13px; font-weight: 600; }
+.db-day .f { display: none; }
+.db-day small { font-size: 11px; }
+.db-day i { position: absolute; bottom: 5px; width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+.db-day.has i { background: var(--moon); }
+.db-day.today small { color: var(--moon); font-weight: 700; }
+.db-day[aria-pressed="true"] { background: var(--moon-tint); border-color: var(--moon); color: var(--moon); }
+.db-body { margin-top: var(--space-md); }
+.db-hint, .db-total { margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: 13px; }
+.db-total { font-weight: 600; }
+.db-err { margin: var(--space-sm) 0 0; color: var(--danger); font-size: 13px; }
+.db-tools { display: flex; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.db-notes, .db-log input, .db-add input {
+  border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash); padding: 0 10px; min-width: 0; font-size: 16px;
+}
+.db-notes { width: 100%; padding: var(--space-md); line-height: 1.8; resize: vertical; min-height: 160px; font-family: inherit; }
+.db-notes:focus, .db-log input:focus, .db-add input:focus { outline: none; border-color: var(--moon); }
+.db-rows { display: grid; gap: var(--space-sm); }
+.db-log { display: grid; grid-template-columns: 1fr 1fr 44px; gap: var(--space-sm); align-items: end; }
+.db-log label { display: flex; flex-direction: column; min-width: 0; }
+.db-log label span { font-size: 12px; color: var(--ink-2); }
+.db-log input { height: 44px; width: 100%; color-scheme: dark; }
+.db-log .db-what { grid-column: 1 / 3; grid-row: 2; }
+.db-log .sm-btn { grid-column: 3; grid-row: 2; }
+.db-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); }
+.db-foot .db-total { margin: 0; }
+.db-add { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-sm); }
+.db-add label { display: flex; align-items: center; gap: var(--space-xs); color: var(--ink-2); }
+.db-add input { height: 44px; width: 100%; text-align: center; }
+.db-list { display: flex; flex-direction: column; gap: var(--space-sm); margin-top: var(--space-md); }
+.db-set { display: flex; flex-wrap: wrap; gap: var(--space-sm); padding: var(--space-sm); border: 1px solid var(--rule); border-radius: var(--r); }
+.db-sess { display: inline-flex; align-items: stretch; }
+.db-s {
+  display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 1px solid var(--rule-strong);
+  border-radius: var(--r-sm) 0 0 var(--r-sm); border-inline-end: 0; background: none; font-weight: 600;
+  transition: background .15s, border-color .15s, color .15s;
+}
+html[dir=rtl] .db-s { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.db-s i { opacity: 0; width: 0; transition: opacity .15s; }
+.db-s.done { background: var(--moon); border-color: var(--moon); color: var(--moon-ink); }
+.db-s.done i { opacity: 1; width: auto; }
+.db-x {
+  width: 32px; border: 1px solid var(--rule); background: none; color: var(--ink-2); font-size: 12px;
+  border-radius: var(--r-sm) 0 0 var(--r-sm); display: grid; place-items: center;
+}
+html[dir=rtl] .db-sess .db-x { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.db-brk {
+  display: inline-flex; align-items: center; align-self: center; gap: var(--space-sm); padding-inline-start: var(--space-md);
+  color: var(--ink-2); font-size: 13px; border: 1px dashed var(--rule-strong); border-radius: 999px;
+}
+.db-brk .db-x { border: 0; border-radius: 999px; }
+@media (min-width: 560px) {
+  .db-day .f { display: inline; }
+  .db-day .s { display: none; }
+  .db-log { grid-template-columns: 130px 130px minmax(0, 1fr) 44px; }
+  .db-log .db-what { grid-column: 3; grid-row: 1; }
+  .db-log .sm-btn { grid-column: 4; grid-row: 1; }
+  .db-add { display: flex; }
+  .db-add label { width: 96px; }
+}
+@media print { .daybook { display: none; } }
