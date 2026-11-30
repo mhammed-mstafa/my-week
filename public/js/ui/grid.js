@@ -3,6 +3,7 @@
 import { CHECK_LABELS, DAYS, DAYS_SHORT, LIMITS, PERIODS } from '../config.js';
 import { addDays, fromKey, prevKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
+import { confetti } from './confetti.js';
 import { ensureWeek, itemsOf, weekOf } from '../store.js';
 import {
   activeDays, checkState, checksOf, dayOn, doneIn, elapsedDays, ensureChecks, nextCheck, periodOf, startValue, todayIndexIn,
@@ -55,7 +56,7 @@ function notesHtml(start, end, open) {
     </label>`;
 }
 
-export function createGrid({ store, sync, summary, onAddFirst }) {
+export function createGrid({ store, sync, summary, sound, onAddFirst }) {
   const rowsEl = $('#rows');
   const openNotes = new Set(); // rows whose start/end fields are unfolded on small screens
 
@@ -108,12 +109,19 @@ export function createGrid({ store, sync, summary, onAddFirst }) {
     const item = itemsOf(store).find(x => x.id === id);
     if (!item || !dayOn(item, day)) return;
     const checks = ensureChecks(ensureWeek(store, store.cur), id);
+    const before = summary.percent();
     checks[day] = nextCheck(checks[day]);
     sync.markDirty(store.cur, 'checks', id);
     button.className = 'cb s' + checks[day];
     button.setAttribute('aria-label', cellLabel(item, day, checks[day]));
     row.querySelector('.r-count b').textContent = doneIn(item, checks);
-    summary.update();
+    const after = summary.update();
+    // Emptying a cell is silent. The full-moon fanfare replaces the tick, and only fires when the week reaches 100% now.
+    if (after.percent === 100 && before < 100 && after.total > 0) {
+      sound.play('celebrate');
+      confetti();
+    } else if (checks[day] === 1) sound.play('check');
+    else if (checks[day] === 2) sound.play('missed');
   }
 
   function editNote(input) {
