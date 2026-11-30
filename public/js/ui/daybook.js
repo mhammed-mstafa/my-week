@@ -1,7 +1,7 @@
 // The per-day section under the grid: pick a day, pick what that day holds (notes, time log or work sessions).
 // render() rebuilds the section (week change, day or type change, rows added or removed); typing patches the
 // stored value in place so text boxes keep their focus.
-import { BREAK_DEFAULT_MIN, BREAK_STEP_MIN, DAY_TYPES, DAYS, DAYS_SHORT, LIMITS, SESSION_DEFAULT_MIN, SESSION_STEP_MIN } from '../config.js';
+import { BREAK_DEFAULT_MIN, BREAK_STEP_MIN, DAY_TYPES, DAYS, DAYS_SHORT, LIMITS, MESSAGES, SESSION_DEFAULT_MIN, SESSION_STEP_MIN } from '../config.js';
 import { addDays, fromKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { ensureWeek, weekOf } from '../store.js';
@@ -10,14 +10,14 @@ import {
   formatDuration, groupSessions, isDayType, logMinutes, newBreak, newLogRow, newSession, parseMinutes, sessionStats,
   toggleMark, toggleSession, toggleTick,
 } from '../day.js';
-import { todayIndexIn } from '../week.js';
+import { elapsedDays, todayIndexIn } from '../week.js';
 
 const ERROR_MS = 4000;
 const PRESETS = { s: [15, 25, 45, 60, 90], b: [5, 10, 15, 20] };
 // The up/down arrows move the pending session by five minutes, the pending break by one.
 const STEP = { s: SESSION_STEP_MIN, b: BREAK_STEP_MIN };
 
-export function createDaybook({ store, sync, sound }) {
+export function createDaybook({ store, sync, sound, onShareDay }) {
   const root = $('#daybook');
   let weekShown = null, selected = 0, errorTimer = 0;
   // The minutes of the next session / break, and which ready-made list is open ('s', 'b' or null).
@@ -131,10 +131,23 @@ export function createDaybook({ store, sync, sound }) {
     }
     const day = view();
     root.hidden = false;
-    root.innerHTML = `<h3>قسم اليوم</h3>
+    root.innerHTML = `<div class="db-head">
+        <h3>قسم اليوم</h3>
+        <button type="button" class="btn compact db-share" data-act="share-day"><i class="ph ph-share-network"></i> مشاركة اليوم</button>
+      </div>
       <div class="db-days" role="group" aria-label="اليوم">${chipsHtml()}</div>
       <div class="seg" role="group" aria-label="نوع قسم اليوم">${typesHtml(day.t)}</div>
       <div class="db-body">${bodyHtml(day)}</div>`;
+    refreshShare();
+  }
+
+  // A day that has not started yet cannot be shared, the same way a future week cannot.
+  function refreshShare() {
+    const btn = root.querySelector('.db-share');
+    if (!btn) return;
+    const future = selected >= elapsedDays(store.cur);
+    btn.disabled = future;
+    btn.title = future ? MESSAGES.DAY_SHARE_FUTURE : '';
   }
 
   function renderBody() {
@@ -142,6 +155,7 @@ export function createDaybook({ store, sync, sound }) {
     body().innerHTML = bodyHtml(day);
     root.querySelector('.seg').innerHTML = typesHtml(day.t);
     refreshChips();
+    refreshShare();
   }
   // Only the day chips' "has content" marks.
   function refreshChips() {
@@ -250,6 +264,7 @@ export function createDaybook({ store, sync, sound }) {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     const name = act.dataset.act, i = +act.dataset.i;
+    if (name === 'share-day') return onShareDay && onShareDay(selected);
     if (name === 'bullet' || name === 'box' || name === 'tick') return notesAction(name, root.querySelector('.db-notes'));
     if (name === 'add-log') return addLog();
     if (name === 'del-log') {
