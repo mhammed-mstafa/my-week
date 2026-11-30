@@ -1,7 +1,7 @@
 // The per-day section under the grid: pick a day, pick what that day holds (notes, time log or work sessions).
 // render() rebuilds the section (week change, day or type change, rows added or removed); typing patches the
 // stored value in place so text boxes keep their focus.
-import { BREAK_DEFAULT_MIN, DAY_TYPES, DAYS, DAYS_SHORT, LIMITS, SESSION_DEFAULT_MIN } from '../config.js';
+import { BREAK_DEFAULT_MIN, BREAK_STEP_MIN, DAY_TYPES, DAYS, DAYS_SHORT, LIMITS, SESSION_DEFAULT_MIN, SESSION_STEP_MIN } from '../config.js';
 import { addDays, fromKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { ensureWeek, weekOf } from '../store.js';
@@ -14,6 +14,8 @@ import { todayIndexIn } from '../week.js';
 
 const ERROR_MS = 4000;
 const PRESETS = { s: [15, 25, 45, 60, 90], b: [5, 10, 15, 20] };
+// The up/down arrows move the pending session by five minutes, the pending break by one.
+const STEP = { s: SESSION_STEP_MIN, b: BREAK_STEP_MIN };
 
 export function createDaybook({ store, sync, sound }) {
   const root = $('#daybook');
@@ -74,17 +76,22 @@ export function createDaybook({ store, sync, sound }) {
   // A break is a line with a mug and its minutes in the middle. It always sits below a group of sessions.
   const breakHtml = r => `<div class="db-brk"><span class="db-brk-t" role="group" aria-label="استراحة ${r.m} دقيقة"><i class="ph-bold ph-coffee" aria-hidden="true"></i><b>${r.m}</b><small>د</small><button type="button" class="db-x" data-act="del-s" data-i="${r.index}" aria-label="حذف الاستراحة"><i class="ph-bold ph-x"></i></button></span></div>`;
 
-  // Up / down arrows that sit right next to the control they change by one minute.
-  const arrowsHtml = kind => `<span class="db-arrows"><button type="button" class="db-arrow" data-act="up" data-k="${kind}" aria-label="زيادة دقيقة"><i class="ph-bold ph-caret-up"></i></button><button type="button" class="db-arrow" data-act="down" data-k="${kind}" aria-label="إنقاص دقيقة"><i class="ph-bold ph-caret-down"></i></button></span>`;
+  // Up / down arrows that sit right next to the control they change (by STEP[kind] minutes).
+  const arrowsHtml = kind => {
+    const up = STEP[kind] === 1 ? 'زيادة دقيقة' : `زيادة ${STEP[kind]} دقائق`;
+    const down = STEP[kind] === 1 ? 'إنقاص دقيقة' : `إنقاص ${STEP[kind]} دقائق`;
+    return `<span class="db-arrows"><button type="button" class="db-arrow" data-act="up" data-k="${kind}" aria-label="${up}"><i class="ph-bold ph-caret-up"></i></button><button type="button" class="db-arrow" data-act="down" data-k="${kind}" aria-label="${down}"><i class="ph-bold ph-caret-down"></i></button></span>`;
+  };
 
   // The next session: a dotted ring holding "+" (adds it) and its minutes (opens the ready-made durations).
   const ghostSessionHtml = full => `<span class="db-ghost-wrap"><span class="${cls('db-ghost', pick === 's' && 'on')}">
       <button type="button" class="db-g-add" data-act="add-s" ${full ? 'disabled' : ''} aria-label="أضف جلسة ${pend.s} دقيقة"><i class="ph-bold ph-plus"></i></button>
       <button type="button" class="db-g-dur" data-act="pick" data-k="s" aria-expanded="${pick === 's'}" aria-label="مدة الجلسة ${pend.s} دقيقة">${pend.s} د <i class="ph-bold ph-caret-down"></i></button></span>${arrowsHtml('s')}</span>`;
   // The next break: a dashed line with a mug pill, "+" to add and its minutes to open the durations.
-  const ghostBreakHtml = full => `<div class="db-brk db-brk-ghost">${arrowsHtml('b')}<span class="${cls('db-brk-t', 'ghost', pick === 'b' && 'on')}">
+  // The arrows come after the pill, so they sit on its left.
+  const ghostBreakHtml = full => `<div class="db-brk db-brk-ghost"><span class="${cls('db-brk-t', 'ghost', pick === 'b' && 'on')}">
       <button type="button" class="db-g-add" data-act="add-b" ${full ? 'disabled' : ''} aria-label="أضف استراحة ${pend.b} دقيقة"><i class="ph-bold ph-coffee"></i><i class="ph-bold ph-plus"></i></button>
-      <button type="button" class="db-g-dur" data-act="pick" data-k="b" aria-expanded="${pick === 'b'}" aria-label="مدة الاستراحة ${pend.b} دقيقة">${pend.b} د <i class="ph-bold ph-caret-down"></i></button></span></div>`;
+      <button type="button" class="db-g-dur" data-act="pick" data-k="b" aria-expanded="${pick === 'b'}" aria-label="مدة الاستراحة ${pend.b} دقيقة">${pend.b} د <i class="ph-bold ph-caret-down"></i></button></span>${arrowsHtml('b')}</div>`;
   const pickerHtml = kind => `<div class="db-pick ${kind === 'b' ? 'brk' : ''}" role="group" aria-label="${kind === 'b' ? 'مدد الاستراحة' : 'مدد الجلسة'}">${PRESETS[kind].map(m =>
     `<button type="button" class="${cls('db-preset', m === pend[kind] && 'sel')}" data-act="preset" data-k="${kind}" data-m="${m}" aria-pressed="${m === pend[kind]}">${m}</button>`).join('')}</div>`;
 
@@ -226,7 +233,7 @@ export function createDaybook({ store, sync, sound }) {
     renderBody();
   }
   function step(kind, delta) {
-    pend[kind] = Math.min(LIMITS.MAX_SESSION_MIN, Math.max(1, pend[kind] + delta));
+    pend[kind] = Math.min(LIMITS.MAX_SESSION_MIN, Math.max(1, pend[kind] + delta * STEP[kind]));
     renderBody();
   }
 
