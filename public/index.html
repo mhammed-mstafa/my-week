@@ -27,6 +27,7 @@
 <link rel="modulepreload" href="js/share.js">
 <link rel="modulepreload" href="js/shareDay.js">
 <link rel="modulepreload" href="js/week.js">
+<link rel="modulepreload" href="js/push.js">
 <link rel="modulepreload" href="js/api.js">
 <link rel="modulepreload" href="js/store.js">
 <link rel="modulepreload" href="js/sync.js">
@@ -38,6 +39,7 @@
 <link rel="modulepreload" href="js/offline/register.js">
 <link rel="modulepreload" href="js/offline/window.js">
 <link rel="modulepreload" href="js/session.js">
+<link rel="modulepreload" href="js/ui/pushSettings.js">
 <link rel="modulepreload" href="js/ui/auth.js">
 <link rel="modulepreload" href="js/ui/backup.js">
 <link rel="modulepreload" href="js/ui/boot.js">
@@ -179,6 +181,14 @@
     <a class="btn" id="adminLink" href="admin.html" hidden><i class="ph ph-shield-check"></i> لوحة تحكم الأدمن</a>
     <h4>الصوت</h4>
     <label class="share-opt"><input type="checkbox" id="soundToggle" checked> المؤثرات الصوتية</label>
+    <h4>الإشعارات</h4>
+    <div id="pushBox">
+      <p class="hint" id="pushNote">التذكيرات بتوصل حتى لو الصفحة مقفولة (إشعارات المتصفح).</p>
+      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushDailyOn"> تذكير يومي</label><input type="time" id="pushDailyTime" step="900" value="21:00" aria-label="وقت التذكير اليومي"></div>
+      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushWeeklyOn"> ملخص الأسبوع (كل جمعة)</label><input type="time" id="pushWeeklyTime" step="900" value="20:00" aria-label="وقت ملخص الأسبوع"></div>
+      <div id="pushItems"></div>
+      <div class="btn-row"><button class="btn" id="pushTest"><i class="ph ph-bell-ringing"></i> إشعار تجريبي</button></div>
+    </div>
     <h4>البنود (تظهر كصفوف في الشبكة)</h4>
     <p class="hint scope" id="scopeNote"></p>
     <div id="editList"></div>

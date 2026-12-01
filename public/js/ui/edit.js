@@ -6,6 +6,7 @@ import { $, esc } from '../dom.js';
 import { editableItems } from '../store.js';
 import { allDaysOn, dayOn, newItem, periodOf, toggleAllDays, toggleDay } from '../week.js';
 import { ask, say } from './dialogs.js';
+import { createPushSettings } from './pushSettings.js';
 
 const periodOptions = selected => Object.entries(PERIODS)
   .map(([key, name]) => `<option value="${key}" ${key === selected ? 'selected' : ''}>${name}</option>`)
@@ -47,6 +48,8 @@ export function createEdit({ store, sync, onClosed }) {
   const items = () => editableItems(store, weekKey);
   const itemById = id => items().find(x => x.id === id);
   const changed = () => sync.markItemsDirty(weekKey);
+  const pushUi = createPushSettings({ items });
+  let pushReady = false;
 
   function render() {
     const list = items();
@@ -58,12 +61,14 @@ export function createEdit({ store, sync, onClosed }) {
     const full = list.length >= LIMITS.MAX_ITEMS;
     $('#addItem').disabled = full;
     $('#addHint').hidden = !full;
+    pushUi.render();
   }
 
   function open() {
     weekKey = store.cur;
     render();
     dialog.showModal();
+    if (!pushReady) { pushReady = true; pushUi.init(); } else pushUi.render();
   }
 
   function addItem() {

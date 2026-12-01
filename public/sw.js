@@ -16,9 +16,9 @@ const PRECACHE = [
   '/sounds/check.mp3', '/sounds/missed.mp3', '/sounds/celebrate.mp3',
   '/js/main.js', '/js/config.js', '/js/dates.js', '/js/gestures.js', '/js/day.js', '/js/moon.js', '/js/share.js', '/js/shareDay.js', '/js/week.js', '/js/api.js',
   '/js/store.js', '/js/sync.js', '/js/sound.js', '/js/dom.js', '/js/session.js',
-  '/js/offline/connectivity.js', '/js/offline/localdb.js', '/js/offline/persist.js',
+  '/js/push.js', '/js/offline/connectivity.js', '/js/offline/localdb.js', '/js/offline/persist.js',
   '/js/offline/register.js', '/js/offline/window.js',
-  '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js', '/js/ui/daybook.js',
+  '/js/ui/pushSettings.js', '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js', '/js/ui/daybook.js',
   '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
   '/js/ui/shareCanvas.js', '/js/ui/shareDayCanvas.js', '/js/ui/shareDraw.js', '/js/ui/status.js', '/js/ui/summary.js',
   // Self-hosted fonts and icon fonts (public/fonts/).
@@ -109,4 +109,29 @@ self.addEventListener('fetch', event => {
   if (!isHandled(request, url, self.location.origin)) return;
   if (url.origin !== self.location.origin) return void event.respondWith(cacheFirst(request));
   event.respondWith(networkFirst(request, request.mode === 'navigate' ? '/' : null));
+});
+
+// Web Push: the server (Vercel cron dispatch) sends a reminder; show it even with the page closed.
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (_) { /* keep defaults */ }
+  event.waitUntil(self.registration.showNotification(data.title || 'أسبوعي', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    data: { url: data.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const open = all.find(c => c.url.startsWith(self.location.origin));
+    if (open) { await open.focus(); if (open.url !== self.location.origin + target) open.navigate(target); }
+    else await self.clients.openWindow(target);
+  })());
 });

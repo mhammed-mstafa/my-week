@@ -75,3 +75,11 @@ export const adminRevokeSessions = id => request(`/admin/users/${id}/revoke-sess
 export const adminDeleteUser = id => request(`/admin/users/${id}`, { method: 'DELETE' });
 export const adminAudit = params => request('/admin/audit' + qs(params));
 
+
+// Web Push (public/js/push.js): subscribe this browser, sync reminder settings, test, all under /api/push.
+export const pushVapidKey = () => request('/push/vapid-key');
+export const pushSubscribe = body => request('/push/subscription', { method: 'POST', body });
+export const pushUnsubscribe = body => request('/push/subscription', { method: 'DELETE', body });
+export const pushGetSettings = () => request('/push/settings');
+export const pushPutSettings = body => request('/push/settings', { method: 'PUT', body });
+export const pushTest = () => request('/push/test', { method: 'POST' });
