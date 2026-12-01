@@ -210,3 +210,5 @@ main { padding-top: var(--space-lg); }
 }
 .sheet-body > .d-info > div:first-child { grid-column: 1 / -1; }
 @media (min-width: 700px) { #panel-audit .u-sort { max-width: 280px; } }
+.d-sec-body > .d-info { grid-template-columns: repeat(3, minmax(0, 1fr)); } .d-sec-body > .d-info > div { padding: var(--space-sm); font-size: 13px; }
+@media (max-width: 600px) { .d-sec-body .weekcols { gap: 4px; } .weekcols > div span { white-space: nowrap; font-size: 10px; } }
