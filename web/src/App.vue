@@ -2,6 +2,7 @@
 import { onMounted, watchEffect } from 'vue';
 import AuthForm from '@/components/AuthForm.vue';
 import BootView from '@/components/BootView.vue';
+import AskDialog from '@/components/AskDialog.vue';
 import SignFooter from '@/components/SignFooter.vue';
 import ShellView from '@/components/ShellView.vue';
 import { useSession } from '@/stores/session.js';
@@ -20,4 +21,5 @@ watchEffect(() => {
   <ShellView v-if="session.phase === 'ready'" />
   <AuthForm v-if="session.phase === 'locked'" />
   <SignFooter />
+  <AskDialog />
 </template>
