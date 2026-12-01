@@ -1,2 +1,2 @@
 /* The mount point must not become a layout box: style.css lays out the page children (body.locked is a flex column). */
-#app { display: contents; }
+#root { display: contents; }
