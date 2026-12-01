@@ -40,3 +40,7 @@ Run `pnpm test`, then the API smoke and browser e2e checklists in `docs/TESTING.
 - Product requirements: `docs/PRD.md` (Arabic)
 - System design, API, sync protocol: `docs/ARCHITECTURE.md`
 - Design direction: @.impeccable.md
+
+## v2 migration (branch vue-migration)
+- `web/` holds the Vue 3 + Vite + Pinia rewrite, built to `public/v2` and served at `/v2`. It imports the logic modules from `public/js` through `web/src/lib/legacy.js`; production code is untouched until the cutover is approved.
+- `cd web && npm ci && npm test` (Vitest, `*.spec.js`). Keep Vitest files out of `*.test.js` so the root `node --test` does not pick them up.
