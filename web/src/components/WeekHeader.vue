@@ -1,11 +1,12 @@
 <script setup>
 import { computed } from 'vue';
-import { todayKey, weekHijriText, weekRangeText } from '@/lib/legacy.js';
+import { itemsOf as legacyItems, MESSAGES, todayKey, weekHijriText, weekRangeText } from '@/lib/legacy.js';
 import { useSession } from '@/stores/session.js';
 
 const emit = defineEmits(['edit', 'share']);
-defineProps({ canShare: Boolean });
 const session = useSession();
+const hasItems = computed(() => !!session.notebook.user && legacyItems(session.notebook).length > 0);
+const futureWeek = computed(() => hasItems.value && session.summaryData.elapsed === 0);
 const cur = computed(() => session.notebook.cur);
 const isToday = computed(() => { session.tick; return cur.value === todayKey(); });
 </script>
@@ -20,7 +21,7 @@ const isToday = computed(() => { session.tick; return cur.value === todayKey(); 
       <div class="tools">
         <span id="saved" class="saved" :class="{ on: session.savedOn }" aria-hidden="true"><i class="dot"></i> <span>تم الحفظ</span></span>
         <span id="savedNote" class="sr-only" role="status">{{ session.savedNote }}</span>
-        <button v-if="canShare" id="shareBtn" class="icon-btn" aria-label="مشاركة الأسبوع كصورة" @click="emit('share')"><i class="ph ph-share-network" /></button>
+        <button v-show="hasItems" id="shareBtn" class="icon-btn" aria-label="مشاركة الأسبوع كصورة" :disabled="futureWeek" :title="futureWeek ? MESSAGES.SHARE_FUTURE : null" @click="emit('share')"><i class="ph ph-share-network" /></button>
         <button id="editBtn" class="icon-btn" aria-label="تعديل البنود والبيانات" @click="emit('edit')"><i class="ph ph-gear-six" /></button>
       </div>
     </div>

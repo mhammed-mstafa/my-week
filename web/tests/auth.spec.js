@@ -73,7 +73,7 @@ describe('boot and sign-in', () => {
   it('offers a retry when the server cannot be reached', async () => {
     vi.useFakeTimers();
     const w = mountApp(() => Promise.reject(new TypeError('net')));
-    await vi.runAllTimersAsync();
+    await vi.advanceTimersByTimeAsync(5000); // the boot retries (700 ms, 1800 ms); the app also keeps intervals running
     vi.useRealTimers();
     await flushPromises();
     expect(w.find('.boot-fail').exists()).toBe(true);

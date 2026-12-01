@@ -15,5 +15,5 @@ export default defineConfig({
   },
   server: { proxy: { '/api': 'http://localhost:3000' } },
   build: { outDir: '../public/v2', emptyOutDir: true, target: 'es2022' },
-  test: { environment: 'happy-dom', include: ['tests/**/*.spec.js'] },
+  test: { environment: 'happy-dom', include: ['tests/**/*.spec.js'], setupFiles: ['tests/setup.js'] },
 });

@@ -12,3 +12,13 @@ export {
   activeDays, activeOnDay, allDaysOn, checkState, checksOf, dayOn, defaultItems, doneByDay, doneIn, elapsedDays, ensureChecks, isNotebook,
   newItem, nextCheck, periodOf, startValue, summarize, summarySubtitle, summaryTitle, todayIndexIn, toggleAllDays, toggleDay,
 } from '@legacy/week.js';
+export {
+  BOX, BULLET, LOG_ERRORS, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, ensureDay,
+  formatDuration, groupSessions, isDayType, logMinutes, newBreak, newLogRow, newSession, parseMinutes, sessionStats,
+  toggleMark, toggleSession, toggleTick,
+} from '@legacy/day.js';
+export { buildShareModel, chooseSize, shareAlt, shareFileName } from '@legacy/share.js';
+export { DEFAULT_SECTIONS, buildDayModel, chooseDaySize, dayShareAlt, dayShareFileName } from '@legacy/shareDay.js';
+export { loadShareFonts } from '@legacy/ui/shareDraw.js';
+export { drawShare } from '@legacy/ui/shareCanvas.js';
+export { dayMeasure, drawShareDay } from '@legacy/ui/shareDayCanvas.js';
