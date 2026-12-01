@@ -1,6 +1,7 @@
 <script setup>
 // The notebook screen: header, moon summary, the habit grid, and the edit dialog.
 import { ref } from 'vue';
+import { useSwipe } from '@/lib/gestures.js';
 import DayBook from '@/components/DayBook.vue';
 import EditDialog from '@/components/EditDialog.vue';
 import ShareDialog from '@/components/ShareDialog.vue';
@@ -12,6 +13,13 @@ import { useSession } from '@/stores/session.js';
 const session = useSession();
 const edit = ref(null);
 const share = ref(null);
+// Swipe to change week on touch screens. RTL: the next week lies to the left, so dragging the page to the
+// right (finger moves right) brings it in, and dragging left goes back, like turning pages of an Arabic book.
+const area = ref(null);
+useSwipe(area, {
+  onSwipe: dir => session.step(dir === 'right' ? 1 : -1),
+  enabled: () => session.phase === 'ready' && !session.editOpen && !document.querySelector('dialog[open]'),
+});
 const openEdit = () => { session.editOpen = true; };
 function openAndAdd() {
   openEdit();
@@ -22,7 +30,7 @@ function openAndAdd() {
 <template>
   <div class="wrap">
     <WeekHeader @edit="openEdit" @share="share.openWeek()" />
-    <main>
+    <main ref="area" class="swipe-area">
       <SummaryCard />
       <WeekGrid @add-first="openAndAdd"><DayBook @share-day="share.openDay($event)" /></WeekGrid>
     </main>
