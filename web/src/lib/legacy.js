@@ -22,3 +22,5 @@ export { DEFAULT_SECTIONS, buildDayModel, chooseDaySize, dayShareAlt, dayShareFi
 export { loadShareFonts } from '@legacy/ui/shareDraw.js';
 export { drawShare } from '@legacy/ui/shareCanvas.js';
 export { dayMeasure, drawShareDay } from '@legacy/ui/shareDayCanvas.js';
+export { ACTION_LABELS, actionLabel, ago, barHeights, barReadout, dateText, dateTimeText, indexAt, monthDay, num, percent } from '@legacy/admin/format.js';
+export { FILTERS, TABS, buildHash, parseHash } from '@legacy/admin/route.js';

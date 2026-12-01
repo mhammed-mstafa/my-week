@@ -29,6 +29,6 @@ watchEffect(() => {
   <ShellView v-if="session.phase === 'ready'" />
   <AuthForm v-if="session.phase === 'locked'" />
   <SignFooter />
-  <AskDialog />
   </template>
+  <AskDialog />
 </template>

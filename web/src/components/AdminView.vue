@@ -1,114 +1,166 @@
 <script setup>
-// The admin dashboard at /v2/admin. The dashboard modules (overview, users, audit) are the production ones, run
-// unchanged against this markup, so the admin screens behave exactly as before while the rest of the app is Vue.
-import { onBeforeUnmount, onMounted } from 'vue';
+// The admin dashboard at /v2/admin. The page is only an interface: every route checks the admin role again on the server.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { dismissAsk } from '@/lib/dialogs.js';
+import { ago, buildHash, fetchSession, parseHash } from '@/lib/legacy.js';
+import AdminAudit from './admin/AdminAudit.vue';
+import AdminOverview from './admin/AdminOverview.vue';
+import AdminUserSheet from './admin/AdminUserSheet.vue';
+import AdminUsers from './admin/AdminUsers.vue';
 
-let link;
+const TABS = [['overview', 'نظرة عامة'], ['users', 'المستخدمون'], ['audit', 'السجل']];
+const UPDATED_TICK_MS = 30000;
+
+const phase = ref('loading'); // loading | gate | ready
+const gate = ref({ title: '', msg: '', retry: false });
+const me = ref(null);
+const current = ref(null);
+const updatedAt = ref(null);
+const now = ref(Date.now());
+const refreshing = ref(false);
+const panels = { overview: ref(null), users: ref(null), audit: ref(null) };
+const overview = panels.overview, users = panels.users, audit = panels.audit;
+const sheet = ref(null);
+const tablist = ref(null);
+
+// A change to an account makes the other tabs stale; they reload the next time they are opened.
+const stale = new Set();
+const loaded = new Set();
+let tick;
+
+function showGate(title, msg, retry = false) {
+  phase.value = 'gate';
+  gate.value = { title, msg, retry };
+  sheet.value?.close();
+  dismissAsk(false);
+}
+
+// Any admin call that fails with 401 / 403 (the session ended, or the role was taken away while the page was
+// open) sends the admin to the gate instead of leaving a half-working page. Returns true when it handled the error.
+function fail(e) {
+  if (e.status === 401) showGate('انتهت الجلسة', 'افتح التطبيق وسجّل الدخول بحساب الأدمن، ثم ارجع إلى هنا.');
+  else if (e.status === 403) showGate('غير مصرّح', 'لم تعد تملك صلاحية الأدمن.');
+  else return false;
+  return true;
+}
+
+const updatedText = computed(() => (updatedAt.value ? `آخر تحديث: ${ago(new Date(updatedAt.value).toISOString(), now.value)}` : ''));
+
+async function load(name) {
+  refreshing.value = true;
+  try {
+    await panels[name].value.load();
+    updatedAt.value = Date.now();
+    now.value = Date.now();
+  } finally {
+    refreshing.value = false;
+  }
+}
+
+function go(route) {
+  const hash = buildHash(route);
+  if (location.hash === hash) return apply(parseHash(hash));
+  location.hash = hash; // fires hashchange, which applies it (and makes the back button work)
+}
+
+async function apply(route) {
+  const name = route.tab;
+  const changed = name !== current.value;
+  current.value = name;
+  if (name === 'users') {
+    if (route.filter) users.value.setFilter(route.filter);
+    if (route.id) sheet.value.open(route.id); else sheet.value.close();
+  } else sheet.value.close();
+  if (!loaded.has(name) || stale.has(name) || (name === 'users' && route.filter)) {
+    loaded.add(name);
+    stale.delete(name);
+    await load(name);
+  } else if (changed) now.value = Date.now();
+}
+
+async function start() {
+  phase.value = 'loading';
+  try {
+    me.value = (await fetchSession([])).user;
+  } catch (e) {
+    if (e.status === 401) return showGate('سجّل الدخول أولًا', 'افتح التطبيق وسجّل الدخول بحساب الأدمن، ثم ارجع إلى هنا.');
+    return showGate('تعذّر الاتصال', e.message, true);
+  }
+  if (!me.value.isAdmin) return showGate('غير مصرّح', 'هذه الصفحة لمديري التطبيق فقط.');
+  phase.value = 'ready';
+  await nextTick();
+  await apply(parseHash(location.hash));
+}
+
+// Arrow keys move between tabs (RTL: the right arrow is "previous").
+function onTabKey(e) {
+  const step = { ArrowRight: -1, ArrowLeft: 1 }[e.key];
+  if (!step) return;
+  const names = TABS.map(t => t[0]);
+  const next = names[(names.indexOf(current.value) + step + names.length) % names.length];
+  go({ tab: next });
+  nextTick(() => document.getElementById(`tab-${next}`)?.focus());
+  e.preventDefault();
+}
+
+const onHash = () => { if (phase.value === 'ready') apply(parseHash(location.hash)); };
+const sheetClosed = () => { if (parseHash(location.hash).id) go({ tab: 'users' }); };
+
 onMounted(async () => {
   document.body.classList.remove('booting', 'locked');
   document.body.classList.add('admin');
-  link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = '/admin.css';
-  document.head.append(link);
-  await import('@legacy/admin/main.js');
+  await import('@/admin.css'); // only the dashboard loads its styles
+  tick = setInterval(() => { now.value = Date.now(); }, UPDATED_TICK_MS);
+  addEventListener('hashchange', onHash);
+  start();
 });
-onBeforeUnmount(() => { document.body.classList.remove('admin'); link?.remove(); });
+onBeforeUnmount(() => {
+  document.body.classList.remove('admin');
+  clearInterval(tick);
+  removeEventListener('hashchange', onHash);
+});
 </script>
 
 <template>
   <div>
-<!-- Not an admin / not signed in -->
-<div class="gate" id="gate" hidden>
-  <div class="auth-card">
-    <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-    <h2 id="gateTitle"></h2>
-    <p class="auth-sub" id="gateMsg"></p>
-    <a class="btn primary" href="/v2/"><span>العودة إلى أسبوعي</span></a>
-    <button class="link-btn" id="gateRetry" type="button" hidden>إعادة المحاولة</button>
-  </div>
-</div>
-
-<div class="wrap" id="app" hidden>
-  <header class="top">
-    <div class="top-row">
-      <div class="brand">
-        <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-        <div><h1>لوحة التحكم</h1><small id="who"></small></div>
-      </div>
-      <div class="tools">
-        <button class="icon-btn" id="refresh" type="button" aria-label="تحديث"><i class="ph ph-arrows-clockwise"></i></button>
-        <a class="icon-btn" href="/v2/" aria-label="العودة إلى التطبيق"><i class="ph ph-house"></i></a>
+    <!-- Not an admin / not signed in -->
+    <div id="gate" class="gate" :hidden="phase !== 'gate'">
+      <div class="auth-card">
+        <svg class="logo" aria-hidden="true"><use href="#logo" /></svg>
+        <h2 id="gateTitle">{{ gate.title }}</h2>
+        <p id="gateMsg" class="auth-sub">{{ gate.msg }}</p>
+        <a class="btn primary" href="/v2/"><span>العودة إلى أسبوعي</span></a>
+        <button id="gateRetry" class="link-btn" type="button" :hidden="!gate.retry" @click="start">إعادة المحاولة</button>
       </div>
     </div>
-    <p class="updated" id="updated" role="status" aria-live="off"></p>
-    <div class="tabs" role="tablist" aria-label="أقسام اللوحة">
-      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">نظرة عامة</button>
-      <button type="button" role="tab" id="tab-users" aria-controls="panel-users" aria-selected="false" tabindex="-1" data-tab="users">المستخدمون</button>
-      <button type="button" role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1" data-tab="audit">السجل</button>
-    </div>
-  </header>
 
-  <main>
-    <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview">
-      <p class="a-error" id="overviewErr" role="alert" hidden></p>
-      <div id="overviewBody"></div>
-    </section>
-
-    <section id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
-      <div class="u-tools">
-        <label class="af u-search"><span class="sr-only">بحث</span><input id="userSearch" type="search" placeholder="ابحث بالاسم أو الإيميل" maxlength="100" autocomplete="off"></label>
-        <div class="u-filters" id="userFilters" role="group" aria-label="تصفية">
-          <button type="button" class="day-chip" data-filter="all" aria-pressed="true">الكل</button>
-          <button type="button" class="day-chip" data-filter="active" aria-pressed="false">نشط</button>
-          <button type="button" class="day-chip" data-filter="disabled" aria-pressed="false">موقوف</button>
-          <button type="button" class="day-chip" data-filter="admin" aria-pressed="false">أدمن</button>
+    <div id="app" class="wrap" :hidden="phase !== 'ready'">
+      <header class="top">
+        <div class="top-row">
+          <div class="brand">
+            <svg class="logo" aria-hidden="true"><use href="#logo" /></svg>
+            <div><h1>لوحة التحكم</h1><small id="who"><span v-if="me" dir="ltr">{{ me.email }}</span></small></div>
+          </div>
+          <div class="tools">
+            <button id="refresh" class="icon-btn" :class="{ spin: refreshing }" type="button" aria-label="تحديث" :disabled="refreshing" @click="load(current)"><i class="ph ph-arrows-clockwise"></i></button>
+            <a class="icon-btn" href="/v2/" aria-label="العودة إلى التطبيق"><i class="ph ph-house"></i></a>
+          </div>
         </div>
-        <label class="af u-sort"><span>الترتيب</span>
-          <select id="userSort">
-            <option value="newest">الأحدث تسجيلًا</option>
-            <option value="oldest">الأقدم تسجيلًا</option>
-            <option value="login">آخر دخول</option>
-            <option value="name">الاسم</option>
-          </select>
-        </label>
-      </div>
-      <p class="a-error" id="usersErr" role="alert" hidden></p>
-      <p class="hint" id="usersCount" role="status"></p>
-      <div id="userList"></div>
-      <div class="pager" id="userPager" hidden>
-        <button class="btn" id="userPrev" type="button"><i class="ph-bold ph-caret-right"></i> السابق</button>
-        <span id="userPage"></span>
-        <button class="btn" id="userNext" type="button">التالي <i class="ph-bold ph-caret-left"></i></button>
-      </div>
-    </section>
+        <p id="updated" class="updated" role="status" aria-live="off">{{ updatedText }}</p>
+        <div ref="tablist" class="tabs" role="tablist" aria-label="أقسام اللوحة" @keydown="onTabKey">
+          <button v-for="[name, label] in TABS" :id="`tab-${name}`" :key="name" type="button" role="tab" :aria-controls="`panel-${name}`"
+            :aria-selected="String(current === name)" :tabindex="current === name ? 0 : -1" @click="go({ tab: name })">{{ label }}</button>
+        </div>
+      </header>
 
-    <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
-      <p class="hint">كل ما فعله الأدمن في الحسابات، الأحدث أولًا. لا يحتوي كلمات مرور ولا محتوى الدفاتر.</p>
-      <label class="af u-sort"><span>نوع الإجراء</span><select id="auditAction"></select></label>
-      <p class="a-error" id="auditErr" role="alert" hidden></p>
-      <div id="auditList"></div>
-      <button class="btn" id="auditMore" type="button" hidden>عرض المزيد</button>
-    </section>
-  </main>
-</div>
+      <main>
+        <AdminOverview v-show="current === 'overview'" ref="overview" :fail="fail" />
+        <AdminUsers v-show="current === 'users'" ref="users" :fail="fail" />
+        <AdminAudit v-show="current === 'audit'" ref="audit" :fail="fail" />
+      </main>
+    </div>
 
-<!-- One account -->
-<dialog id="userDlg" aria-labelledby="userDlgTitle">
-  <div class="dlg-head">
-    <h2 id="userDlgTitle"></h2>
-    <button class="icon-btn" id="userDlgClose" type="button" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
-  </div>
-  <div class="dlg-body" id="userDlgBody"></div>
-</dialog>
-
-
-<dialog id="ask" class="ask" aria-labelledby="askMsg">
-  <p id="askMsg"></p>
-  <div class="ask-acts">
-    <button class="btn primary" id="askOk" type="button"></button>
-    <button class="btn" id="askNo" type="button">رجوع</button>
-  </div>
-</dialog>
+    <AdminUserSheet ref="sheet" :me="me" :fail="fail" :reload-list="() => users?.load()"
+      @changed="stale.add('overview'); stale.add('audit')" @open-audit="go({ tab: 'audit' })" @closed="sheetClosed" />
   </div>
 </template>
