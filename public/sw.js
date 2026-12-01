@@ -97,7 +97,8 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keep = new Set([FILES, CROSS_ORIGIN]);
-    for (const name of await caches.keys()) if (!keep.has(name)) await caches.delete(name);
+    // The Vue app (/v2) keeps its own caches, named mw2-*; leave them alone.
+    for (const name of await caches.keys()) if (!keep.has(name) && !name.startsWith('mw2-')) await caches.delete(name);
     await self.clients.claim();
   })());
 });

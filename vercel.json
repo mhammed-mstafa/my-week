@@ -1,5 +1,14 @@
 {
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api" }],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/v2/:path((?!assets/).*)",
+      "destination": "/v2/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -10,5 +19,7 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm --prefix web ci && npm --prefix web run build",
+  "outputDirectory": "public"
 }

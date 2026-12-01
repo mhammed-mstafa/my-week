@@ -1,0 +1,66 @@
+// Keeps the Vue app's files on the device so /v2 opens without a connection. Generated into public/v2/sw.js by scripts/make-sw.mjs.
+// The notebook data is not here (IndexedDB holds it) and /api is never touched.
+// Same-origin files: network first (a new deploy shows at once), the saved copy when the network is slow or gone.
+const VERSION = '__VERSION__';
+const FILES = `mw2-files-${VERSION}`;
+const NETWORK_TIMEOUT_MS = 4000;
+const PRECACHE = __PRECACHE__;
+
+const isHandled = (request, url, origin) =>
+  request.method === 'GET' && (url.protocol === 'https:' || url.protocol === 'http:') && url.origin === origin &&
+  !(url.pathname === '/api' || url.pathname.startsWith('/api/'));
+
+async function save(request, response) {
+  if (!(response && response.ok && response.status === 200)) return;
+  try { await (await caches.open(FILES)).put(request, response.clone()); } catch (_) { /* full or blocked storage */ }
+}
+
+function fetchWithTimeout(request, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    fetch(request).then(res => { clearTimeout(timer); resolve(res); }, err => { clearTimeout(timer); reject(err); });
+  });
+}
+
+async function networkFirst(request, fallbackUrl) {
+  try {
+    const response = await fetchWithTimeout(request, NETWORK_TIMEOUT_MS);
+    if (response.ok) await save(request, response);
+    return response;
+  } catch (error) {
+    const cached = (await caches.match(request, { ignoreSearch: true })) || (fallbackUrl && (await caches.match(fallbackUrl)));
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(FILES);
+    await Promise.all(PRECACHE.map(path => cache.add(path).catch(() => {})));
+    await self.skipWaiting();
+  })());
+});
+
+async function fillMissing() {
+  const cache = await caches.open(FILES);
+  await Promise.all(PRECACHE.map(async path => { if (!(await cache.match(path))) await cache.add(path).catch(() => {}); }));
+}
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'warm') event.waitUntil(fillMissing());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) if (name.startsWith('mw2-') && name !== FILES) await caches.delete(name);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (!isHandled(request, url, self.location.origin)) return;
+  // Every page under /v2 (login, week, admin) is the same single-page app.
+  event.respondWith(networkFirst(request, request.mode === 'navigate' ? '/v2/' : null));
+});
