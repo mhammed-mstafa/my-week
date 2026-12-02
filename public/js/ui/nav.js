@@ -7,7 +7,11 @@ export function createNav({ store, sync, onShow, onExpired }) {
   function renderHeader() {
     $('#range').textContent = weekRangeText(store.cur);
     $('#hijri').textContent = weekHijriText(store.cur);
-    $('#todayBtn').hidden = store.cur === todayKey();
+    // Always rendered (visibility, not display): the header keeps one height on every week,
+    // so the page never shifts when moving between weeks or mid-drag.
+    const today = $('#todayBtn');
+    today.hidden = false;
+    today.style.visibility = store.cur === todayKey() ? 'hidden' : 'visible';
   }
 
   // A click while a fetch is in flight supersedes it.
@@ -56,14 +60,9 @@ export function createNav({ store, sync, onShow, onExpired }) {
   // Drag-follow paging: the live week follows the finger while the neighbour week slides in beside it.
   // The panes are inert clones of <main> rendered for the adjacent weeks, parked just off screen.
   function makePane() {
-    const main = document.querySelector('main');
-    const pane = main.cloneNode(true);
-    const r = main.getBoundingClientRect();
+    const pane = document.querySelector('main').cloneNode(true);
     pane.classList.add('pager-adj');
     pane.setAttribute('aria-hidden', 'true');
-    pane.style.left = `${r.left}px`;
-    pane.style.top = `${r.top}px`;
-    pane.style.width = `${r.width}px`;
     return pane;
   }
 
@@ -76,6 +75,13 @@ export function createNav({ store, sync, onShow, onExpired }) {
       store.cur = prevK; onShow(false); prev = makePane();
     } finally {
       store.cur = key; onShow(false);
+    }
+    // Position from the settled current-week layout, not from the mid-render state the clones came from.
+    const r = document.querySelector('main').getBoundingClientRect();
+    for (const pane of [next, prev]) {
+      pane.style.left = `${r.left + scrollX}px`;
+      pane.style.top = `${r.top + scrollY}px`;
+      pane.style.width = `${r.width}px`;
     }
     next.style.transform = 'translateX(-100%)';
     prev.style.transform = 'translateX(100%)';
