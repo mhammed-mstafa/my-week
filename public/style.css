@@ -617,3 +617,8 @@ a.btn { text-decoration: none; }
   .db-log .sm-btn { order: 0; margin-inline-start: 0; }
     }
 @media print { .daybook { display: none; } }
+
+/* Swipe between weeks (touch only): vertical scroll stays native, the page follows the finger a little. */
+main { touch-action: pan-y pinch-zoom; }
+main.swiping { transform: translateX(var(--swipe-x, 0)); opacity: .92; }
+@media (prefers-reduced-motion: no-preference) { main { transition: transform .18s ease-out, opacity .18s; } main.swiping { transition: none; } }
