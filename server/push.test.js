@@ -1,23 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { dueReminders, payloadFor } = require('./push');
+const { dueReminders, dayStamp, payloadFor } = require('./push');
 
-test('daily fires only at its exact local minute', () => {
+test('daily is due inside the look-back window, not outside it', () => {
   const s = { daily: { on: true, hour: 21, minute: 30 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
-  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 30)), [{ kind: 'daily' }]);
-  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 31)), []);
-  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 20, 30)), []);
+  const due = [{ kind: 'daily', key: 'daily' }];
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 30)), due); // on the minute
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 44)), due); // jittered run, 14 min late
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 59)), due); // 29 min late, still inside
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 22, 0)), []); // window passed
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 29)), []); // not yet due
+});
+
+test('the window wraps midnight', () => {
+  const s = { daily: { on: true, hour: 23, minute: 55 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 2, 0, 10)), [{ kind: 'daily', key: 'daily' }]);
+});
+
+test('dayStamp is the local calendar day', () => {
+  assert.equal(dayStamp(new Date(2026, 11, 4, 21, 0)), '2026-12-04');
 });
 
 test('weekly fires only on Friday', () => {
   const s = { daily: { on: false, hour: 21, minute: 0 }, weekly: { on: true, hour: 20, minute: 0 }, items: {} };
-  assert.deepEqual(dueReminders(s, new Date(2026, 11, 4, 20, 0)), [{ kind: 'weekly' }]); // 2026-12-04 is a Friday
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 4, 20, 0)), [{ kind: 'weekly', key: 'weekly' }]); // 2026-12-04 is a Friday
   assert.deepEqual(dueReminders(s, new Date(2026, 11, 5, 20, 0)), []); // Saturday
 });
 
 test('per-item reminders carry the item id', () => {
   const s = { daily: { on: false, hour: 21, minute: 0 }, weekly: { on: false, hour: 20, minute: 0 }, items: { abc: { on: true, hour: 9, minute: 0 }, off: { on: false, hour: 9, minute: 0 } } };
-  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 9, 0)), [{ kind: 'item', itemId: 'abc' }]);
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 9, 0)), [{ kind: 'item', itemId: 'abc', key: 'item:abc' }]);
 });
 
 test('messages match the mobile app texts', () => {

@@ -104,7 +104,12 @@ async function dispatch(req, res) {
       const tz = st.tz || subs[0].tz || 'Africa/Cairo';
       let localNow;
       try { localNow = new Date(new Date(now).toLocaleString('en-US', { timeZone: tz })); } catch (_) { localNow = new Date(now); }
-      const due = push.dueReminders(st, localNow);
+      // Look back 30 minutes: the 15-minute cadence plus the 15-minute jitter window, so a late or
+      // jittered run still catches what came due. lastFired keeps it to one send per reminder per day,
+      // so an overlapping window or a redelivered run never sends twice.
+      const today = push.dayStamp(localNow);
+      const fired = st.lastFired || {};
+      const due = push.dueReminders(st, localNow, { windowMin: 30 }).filter(d => fired[d.key] !== today);
       if (!due.length) continue;
       users++;
 
@@ -120,17 +125,22 @@ async function dispatch(req, res) {
       const open = tracked.filter(i => checksOf(week, i.id)[dIdx] !== CHECK_DONE);
       const sm = summarize(items, week, elapsedDays(weekKey, localNow));
 
+      const newFired = { ...fired };
       for (const d of due) {
         const ctx = d.kind === 'daily' ? { total: tracked.length, open: open.length }
           : d.kind === 'weekly' ? { done: sm.done, total: sm.total, percent: sm.percent }
           : { itemName: (items.find(i => String(i.id) === String(d.itemId)) || {}).name };
         const payload = push.payloadFor(d.kind, ctx);
+        let delivered = 0;
         for (const sub of subs) {
           const r = await push.sendOne(sub, payload);
-          if (r === 'sent') sent++;
+          if (r === 'sent') { sent++; delivered++; }
           if (r === 'gone') { gone++; await PushSubscription.deleteOne({ _id: sub._id }); }
         }
+        // Mark only a real delivery: a transient failure stays eligible for the next run inside the window.
+        if (delivered) newFired[d.key] = today;
       }
+      await NotifySettings.updateOne({ _id: st._id }, { $set: { lastFired: newFired } });
     }
     res.json({ ok: true, users, sent, gone });
   } catch (e) { console.error(e); res.status(500).json({ error: 'خطأ في الخادم' }); }

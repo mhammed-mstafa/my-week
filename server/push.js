@@ -25,20 +25,31 @@ async function sendOne(subscription, payload) {
   }
 }
 
-// Pure logic, unit-tested: which reminders are due at this user's local wall-clock minute.
-// localNow: Date already shifted into the user's timezone fields. Returns [{ kind, itemId? }].
-function dueReminders(settings, localNow, { weekHasOpenBoxes = true } = {}) {
+// Pure logic, unit-tested: which reminders came due inside the look-back window ending at this user's
+// local wall-clock now. The scheduler is jittered (up to 15 min on Hobby) and can run late, so an
+// exact-minute match would skip reminders; the window catches anything due in the last windowMin minutes.
+// Duplicates across overlapping windows are filtered by the caller with lastFired (one fire per day each).
+// localNow: Date already shifted into the user's timezone fields. Returns [{ kind, itemId?, key }].
+function dueReminders(settings, localNow, { windowMin = 30 } = {}) {
   const due = [];
-  const h = localNow.getHours(), m = localNow.getMinutes();
-  const at = t => t && t.on && t.hour === h && t.minute === m;
-  if (settings && settings.daily && at(settings.daily)) due.push({ kind: 'daily' });
+  const nowMin = localNow.getHours() * 60 + localNow.getMinutes();
+  const at = t => {
+    if (!t || !t.on) return false;
+    const tMin = t.hour * 60 + t.minute;
+    const age = (nowMin - tMin + 1440) % 1440;
+    return age < windowMin;
+  };
+  if (settings && settings.daily && at(settings.daily)) due.push({ kind: 'daily', key: 'daily' });
   // Weekly summary fires on Friday (weekday 6 in the mobile app, getDay() 5 = Friday).
-  if (settings && settings.weekly && at(settings.weekly) && localNow.getDay() === 5) due.push({ kind: 'weekly' });
+  if (settings && settings.weekly && at(settings.weekly) && localNow.getDay() === 5) due.push({ kind: 'weekly', key: 'weekly' });
   if (settings && settings.items) {
-    for (const [itemId, t] of Object.entries(settings.items)) if (at(t)) due.push({ kind: 'item', itemId });
+    for (const [itemId, t] of Object.entries(settings.items)) if (at(t)) due.push({ kind: 'item', itemId, key: `item:${itemId}` });
   }
   return due;
 }
+
+// Local calendar day stamp, the dedup unit for lastFired.
+const dayStamp = localNow => `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
 
 // Same texts as the mobile app (src/notifications.js), so phone and web read the same.
 function payloadFor(kind, ctx) {
@@ -53,4 +64,4 @@ function payloadFor(kind, ctx) {
   return { title: 'تذكير', body: (ctx && ctx.itemName) || 'عندك بند في أسبوعك.', url: '/' };
 }
 
-module.exports = { configured, sendOne, dueReminders, payloadFor };
+module.exports = { configured, sendOne, dueReminders, dayStamp, payloadFor };

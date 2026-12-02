@@ -1,7 +1,7 @@
 {
-  "crons": [
-    { "path": "/api/push/dispatch", "schedule": "0,15,30,45 * * * *" }
-  ],
+  "schedules": {
+    "push-dispatch": { "schedule": "*/15 * * * *", "path": "/api/push/dispatch", "requestMethod": "POST" }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
