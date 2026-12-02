@@ -181,27 +181,37 @@
     <a class="btn" id="adminLink" href="admin.html" hidden><i class="ph ph-shield-check"></i> لوحة تحكم الأدمن</a>
     <h4>الصوت</h4>
     <label class="share-opt"><input type="checkbox" id="soundToggle" checked> المؤثرات الصوتية</label>
-    <h4>الإشعارات</h4>
-    <div id="pushBox">
-      <p class="hint" id="pushNote">التذكيرات بتوصل حتى لو الصفحة مقفولة (إشعارات المتصفح).</p>
-      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushDailyOn"> تذكير يومي</label><input type="time" id="pushDailyTime" step="900" value="21:00" aria-label="وقت التذكير اليومي"></div>
-      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushWeeklyOn"> ملخص الأسبوع (كل جمعة)</label><input type="time" id="pushWeeklyTime" step="900" value="20:00" aria-label="وقت ملخص الأسبوع"></div>
-      <div id="pushItems"></div>
-      <div class="btn-row"><button class="btn" id="pushTest"><i class="ph ph-bell-ringing"></i> إشعار تجريبي</button></div>
-    </div>
     <h4>البنود (تظهر كصفوف في الشبكة)</h4>
     <p class="hint scope" id="scopeNote"></p>
     <div id="editList"></div>
     <button class="btn" id="addItem"><i class="ph-bold ph-plus"></i> إضافة بند</button>
-    <button class="btn" id="applyForward"><i class="ph ph-copy"></i> طبّق على الأسابيع القادمة</button>
     <p class="hint" id="addHint" hidden>وصلت للحد الأقصى (١٠٠ بند). احذف بندًا لإضافة غيره.</p>
-    <h4>البيانات</h4>
+    <h4>إجراءات</h4>
     <div class="btn-row">
+      <button class="btn" id="applyForward"><i class="ph ph-copy"></i> طبّق على الأسابيع القادمة</button>
+      <button class="btn" id="pushManage"><i class="ph ph-bell"></i> إدارة الإشعارات</button>
       <button class="btn" id="exportBtn"><i class="ph ph-download-simple"></i> تصدير نسخة احتياطية</button>
       <button class="btn" id="importBtn"><i class="ph ph-upload-simple"></i> استيراد نسخة</button>
       <button class="btn danger" id="resetBtn"><i class="ph ph-trash"></i> مسح كل البيانات</button>
     </div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</dialog>
+
+<!-- Notifications management: the general reminders. Each item's own reminder is the bell on its row. -->
+<dialog id="pushDlg" aria-labelledby="pushTitle">
+  <div class="dlg-head">
+    <h2 id="pushTitle">إدارة الإشعارات</h2>
+    <button class="icon-btn" id="pushClose" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
+  </div>
+  <div class="dlg-body">
+    <div id="pushBox">
+      <p class="hint" id="pushNote">التذكيرات بتوصل حتى لو الصفحة مقفولة (إشعارات المتصفح).</p>
+      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushDailyOn"> تذكير يومي</label><input type="time" id="pushDailyTime" step="900" value="21:00" aria-label="وقت التذكير اليومي"></div>
+      <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushWeeklyOn"> ملخص الأسبوع (كل جمعة)</label><input type="time" id="pushWeeklyTime" step="900" value="20:00" aria-label="وقت ملخص الأسبوع"></div>
+      <p class="hint">تذكير كل بند لوحده بتظبطه من الجرس جنب البند في قائمة البنود.</p>
+      <div class="btn-row"><button class="btn" id="pushTest"><i class="ph ph-bell-ringing"></i> إشعار تجريبي</button></div>
+    </div>
   </div>
 </dialog>
 
