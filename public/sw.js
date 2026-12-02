@@ -14,7 +14,7 @@ const PRECACHE = [
   '/', '/style.css', '/offline.css', '/icon.svg', '/manifest.webmanifest',
   '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/sounds/check.mp3', '/sounds/missed.mp3', '/sounds/celebrate.mp3',
-  '/js/main.js', '/js/config.js', '/js/dates.js', '/js/day.js', '/js/moon.js', '/js/share.js', '/js/shareDay.js', '/js/week.js', '/js/api.js',
+  '/js/main.js', '/js/config.js', '/js/dates.js', '/js/gestures.js', '/js/day.js', '/js/moon.js', '/js/share.js', '/js/shareDay.js', '/js/week.js', '/js/api.js',
   '/js/store.js', '/js/sync.js', '/js/sound.js', '/js/dom.js', '/js/session.js',
   '/js/offline/connectivity.js', '/js/offline/localdb.js', '/js/offline/persist.js',
   '/js/offline/register.js', '/js/offline/window.js',

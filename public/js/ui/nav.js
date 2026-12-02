@@ -1,6 +1,7 @@
 // The week header: the dates on show and moving between weeks. Weeks are fetched on demand.
 import { prevKey, shiftWeek, todayKey, weekHijriText, weekRangeText } from '../dates.js';
 import { $ } from '../dom.js';
+import { addSwipe } from '../gestures.js';
 
 export function createNav({ store, sync, onShow, onExpired }) {
   function renderHeader() {
@@ -50,6 +51,12 @@ export function createNav({ store, sync, onShow, onExpired }) {
   $('#prevBtn').onclick = () => step(-1);
   $('#nextBtn').onclick = () => step(1);
   $('#todayBtn').onclick = () => goTo(todayKey());
+
+  // Touch: drag right brings the next week, left goes back (like turning pages of an Arabic book), same as /v2.
+  addSwipe(document.querySelector('main'), {
+    onSwipe: dir => step(dir === 'right' ? 1 : -1),
+    enabled: () => !document.querySelector('dialog[open]') && !document.body.classList.contains('locked'),
+  });
 
   return { renderHeader, goTo };
 }
