@@ -6,7 +6,7 @@ import { $, esc } from '../dom.js';
 import { editableItems } from '../store.js';
 import { allDaysOn, dayOn, newItem, periodOf, toggleAllDays, toggleDay } from '../week.js';
 import { ask, say } from './dialogs.js';
-import { createPushSettings } from './pushSettings.js';
+import { createPushSettings, toTime } from './pushSettings.js';
 
 const periodOptions = selected => Object.entries(PERIODS)
   .map(([key, name]) => `<option value="${key}" ${key === selected ? 'selected' : ''}>${name}</option>`)
@@ -23,7 +23,7 @@ const allLabel = item => (allDaysOn(item)
   : '<i class="ph-bold ph-checks"></i> تحديد الكل');
 const allButton = item => `<button type="button" class="all-days" data-all>${allLabel(item)}</button>`;
 
-const rowHtml = (item, index, count) => `
+const rowHtml = (item, index, count, rem) => `
   <div class="edit-row" data-id="${esc(item.id)}">
     <div class="l1">
       <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" aria-label="اسم البند">
@@ -37,6 +37,10 @@ const rowHtml = (item, index, count) => `
       <button class="sm-btn" data-a="down" ${index === count - 1 ? 'disabled' : ''} aria-label="أسفل"><i class="ph-bold ph-arrow-down"></i></button>
       <button class="sm-btn danger" data-a="del" aria-label="حذف"><i class="ph-bold ph-trash"></i></button>
     </div>
+    <div class="rem-row">
+      <button class="sm-btn bell${rem.on ? ' on' : ''}" data-a="bell" aria-pressed="${rem.on}" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ${rem.on ? 'ph-bell-ringing' : 'ph-bell'}"></i></button>
+      ${rem.on ? `<input type="time" class="rem-time" data-rtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}">` : ''}
+    </div>
   </div>`;
 
 export function createEdit({ store, sync, onClosed }) {
@@ -48,7 +52,7 @@ export function createEdit({ store, sync, onClosed }) {
   const items = () => editableItems(store, weekKey);
   const itemById = id => items().find(x => x.id === id);
   const changed = () => sync.markItemsDirty(weekKey);
-  const pushUi = createPushSettings({ items });
+  const pushUi = createPushSettings({ items, onItemsChanged: render });
   let pushReady = false;
 
   function render() {
@@ -57,7 +61,7 @@ export function createEdit({ store, sync, onClosed }) {
     $('#acctMail').textContent = store.user ? store.user.email : '';
     $('#adminLink').hidden = !(store.user && store.user.isAdmin);
     $('#scopeNote').textContent = `التعديلات هنا تخص أسبوع ${weekRangeText(weekKey)} فقط، ولا تغيّر الأسابيع السابقة.`;
-    listEl.innerHTML = list.map((item, i) => rowHtml(item, i, list.length)).join('');
+    listEl.innerHTML = list.map((item, i) => rowHtml(item, i, list.length, pushUi.itemState(item.id))).join('');
     const full = list.length >= LIMITS.MAX_ITEMS;
     $('#addItem').disabled = full;
     $('#addHint').hidden = !full;
@@ -135,17 +139,25 @@ export function createEdit({ store, sync, onClosed }) {
     item[field.dataset.k] = field.type === 'checkbox' ? field.checked : field.value;
     changed();
   });
+  listEl.addEventListener('change', e => {
+    const tm = e.target.closest('[data-rtime]');
+    if (tm) pushUi.setItemTime(tm.closest('.edit-row').dataset.id, tm.value);
+  });
   listEl.addEventListener('click', e => {
     const chip = e.target.closest('[data-day], [data-all]');
     if (chip) return pickDay(chip);
     const button = e.target.closest('[data-a]');
-    if (button) runRowAction(button.dataset.a, button.closest('.edit-row').dataset.id);
+    if (!button) return;
+    const id = button.closest('.edit-row').dataset.id;
+    if (button.dataset.a === 'bell') return pushUi.toggleItem(id);
+    runRowAction(button.dataset.a, id);
   });
 
   $('#editBtn').onclick = open;
   $('#dlgClose').onclick = () => dialog.close();
   $('#addItem').onclick = addItem;
   $('#applyForward').onclick = applyForward;
+  $('#pushManage').onclick = () => pushUi.openManage();
   dialog.addEventListener('click', e => { if (e.target === dialog && !busy) dialog.close(); });
   dialog.addEventListener('cancel', e => { if (busy) e.preventDefault(); });
   dialog.addEventListener('close', () => { if (store.user) onClosed(); });

@@ -627,3 +627,8 @@ main.pager-live { transition: none !important; }
 main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .pager-adj { position: fixed; z-index: 1; pointer-events: none; background: var(--bg); }
 @media (prefers-reduced-motion: no-preference) { main { transition: transform .18s ease-out, opacity .18s; } main.swiping { transition: none; } }
+
+/* جرس التذكير في سطر مستقل تحت صف البند */
+.edit-row .rem-row { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-xs); }
+.sm-btn.bell.on { color: var(--moon); border-color: var(--moon); }
+.rem-row .rem-time { height: 32px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--ink); font-family: inherit; }
