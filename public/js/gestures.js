@@ -13,7 +13,9 @@ export function swipeIntent({ dx, dy, dt }, cfg = SWIPE) {
 
 export const defaultIgnore = target => !!(target && target.closest && target.closest('input, textarea, select, [contenteditable], [data-no-swipe], dialog'));
 
-export function addSwipe(el, { onSwipe, enabled = () => true, ignore = defaultIgnore, cfg = SWIPE }) {
+// With `pager` the element follows the finger for real while the neighbour page slides in:
+// pager.prep() -> panes promise, pager.drag(dx, panes), pager.finish(intent, panes, commit), pager.drop(panes).
+export function addSwipe(el, { onSwipe, enabled = () => true, ignore = defaultIgnore, cfg = SWIPE, pager = null }) {
   let g = null;
   const settle = () => { el.classList.remove('swiping'); el.style.removeProperty('--swipe-x'); };
   const end = () => {
@@ -25,7 +27,7 @@ export function addSwipe(el, { onSwipe, enabled = () => true, ignore = defaultIg
   };
   function down(e) {
     if (e.pointerType !== 'touch' || !e.isPrimary || g || !enabled() || ignore(e.target)) return;
-    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, locked: false };
+    g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: e.timeStamp, locked: false, dx: 0, panes: null, prepping: false };
     addEventListener('pointermove', move, { passive: true });
     addEventListener('pointerup', up);
     addEventListener('pointercancel', cancel);
@@ -37,16 +39,31 @@ export function addSwipe(el, { onSwipe, enabled = () => true, ignore = defaultIg
       if (Math.abs(dy) > cfg.lock && Math.abs(dy) * cfg.dominance > Math.abs(dx)) return end();
       if (Math.abs(dx) < cfg.lock || Math.abs(dx) < Math.abs(dy) * cfg.dominance) return;
       g.locked = true;
-      el.classList.add('swiping');
+      if (pager) {
+        g.prepping = true;
+        Promise.resolve(pager.prep()).then(panes => {
+          if (g && g.locked && panes) { g.panes = panes; pager.drag(g.dx, panes); }
+          else if (panes) pager.drop(panes);
+        });
+      } else el.classList.add('swiping');
     }
+    g.dx = dx;
+    if (pager) { if (g.panes) pager.drag(dx, g.panes); return; }
     el.style.setProperty('--swipe-x', `${Math.max(-cfg.maxDrag, Math.min(cfg.maxDrag, dx * 0.4))}px`);
   }
   function up(e) {
     if (!g || e.pointerId !== g.id) return;
     const intent = swipeIntent({ dx: e.clientX - g.x0, dy: e.clientY - g.y0, dt: e.timeStamp - g.t0 }, cfg);
+    const panes = g.panes, prepping = g.prepping;
     end();
+    if (pager && (panes || prepping)) { pager.finish(intent, panes, dir => onSwipe(dir)); return; }
     if (intent) onSwipe(intent);
   }
-  const cancel = e => { if (g && e.pointerId === g.id) end(); };
+  const cancel = e => {
+    if (!g || e.pointerId !== g.id) return;
+    const panes = g.panes;
+    end();
+    if (pager && panes) pager.finish(null, panes, () => {});
+  };
   el.addEventListener('pointerdown', down);
 }
