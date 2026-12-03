@@ -163,12 +163,8 @@ body.locked::before, body.booting::before {
     radial-gradient(1px 1px at 4.7% 26.4%, rgba(205,213,245,0.54) 98%, transparent),
     linear-gradient(180deg, #232c4f 0, #181e3b 38%, #0f1320 100%);
 }
-body.locked::after, body.booting::after {
-  --moon-s: clamp(120px, 21vmin, 180px);
-  top: 3.5vh; left: calc(50% - var(--moon-s) * .52);
-  background: linear-gradient(180deg, #e8d49a, #d8bd80);
-}
-body.locked .auth { padding-top: clamp(130px, 24vh, 190px); }
+/* شاشة الدخول: اللوجو الجديد وحده فوق الفورم، فلا هلال كبير هنا. */
+body.locked::after, body.booting::after { display: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; border-radius: 8px; }
