@@ -137,13 +137,26 @@ const periods = Object.entries(PERIODS);
         </div>
       </div>
       <button id="addItem" class="btn" :disabled="full" @click="addItem"><i class="ph-bold ph-plus" /> إضافة بند</button>
-      <button id="applyForward" class="btn" :disabled="applying" @click="applyForward"><i class="ph ph-copy" /> طبّق على الأسابيع القادمة</button>
       <p v-show="full" id="addHint" class="hint">وصلت للحد الأقصى (١٠٠ بند). احذف بندًا لإضافة غيره.</p>
-      <h4>البيانات</h4>
-      <div class="btn-row">
-        <button id="exportBtn" class="btn" @click="backup.exportFile"><i class="ph ph-download-simple" /> تصدير نسخة احتياطية</button>
-        <button id="importBtn" ref="importBtn" class="btn" @click="importFile.click()"><i class="ph ph-upload-simple" /> استيراد نسخة</button>
-        <button id="resetBtn" ref="resetBtn" class="btn danger" @click="backup.erase(resetBtn)"><i class="ph ph-trash" /> مسح كل البيانات</button>
+      <div class="act-group">
+        <div class="act-label">الإدارة</div>
+        <div class="act-card">
+          <button id="applyForward" class="btn" :disabled="applying" @click="applyForward"><span class="act-ic"><i class="ph ph-copy" /></span><span class="act-t"><b>طبّق على الأسابيع القادمة</b><small>بنود هذا الأسبوع تبقى للي بعده</small></span></button>
+        </div>
+      </div>
+      <div class="act-group">
+        <div class="act-label">نسختك</div>
+        <div class="act-card pair">
+          <button id="exportBtn" class="btn" @click="backup.exportFile"><span class="act-ic"><i class="ph ph-download-simple" /></span><span class="act-t"><b>تصدير نسخة</b><small>ملف احتياطي</small></span></button>
+          <button id="importBtn" ref="importBtn" class="btn" @click="importFile.click()"><span class="act-ic"><i class="ph ph-upload-simple" /></span><span class="act-t"><b>استيراد نسخة</b><small>من ملف</small></span></button>
+        </div>
+      </div>
+      <div class="act-group">
+        <div class="act-label danger">منطقة الخطر</div>
+        <div class="act-danger">
+          <p>يمسح كل الأسابيع والبنود ويرجّع الدفتر فاضي. مش بيترجع.</p>
+          <button id="resetBtn" ref="resetBtn" class="btn danger" @click="backup.erase(resetBtn)"><i class="ph ph-trash" /> مسح كل البيانات</button>
+        </div>
       </div>
       <input id="importFile" ref="importFile" type="file" accept="application/json,.json" hidden @change="onFile">
     </div>

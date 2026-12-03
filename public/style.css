@@ -747,3 +747,25 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .edit-row .rem-row { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-xs); }
 .sm-btn.bell.on { color: var(--moon); border-color: var(--moon); }
 .rem-row .rem-time { height: 32px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--ink); font-family: inherit; }
+
+/* Edit dialog actions panel: one primary, grouped secondary actions, danger last and isolated. */
+.act-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+.act-label { margin: 6px 2px 0; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
+.act-label.danger { color: var(--danger); }
+#addItem { height: 48px; background: var(--moon); color: var(--moon-ink); border-color: var(--moon); font-weight: 700; font-size: 15px; box-shadow: 0 6px 22px -8px rgba(242, 216, 154, .55); }
+.act-card { border: 1px solid var(--rule); border-radius: var(--r); background: rgba(22, 27, 41, .55); overflow: hidden; }
+.act-card .btn { width: 100%; height: auto; min-height: 64px; justify-content: flex-start; gap: 12px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; white-space: normal; }
+.act-card .btn + .btn { border-top: 1px solid var(--rule); }
+.act-card .btn::after { content: ""; margin-inline-start: auto; width: 8px; height: 8px; border-left: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); opacity: .7; flex: none; }
+.act-card.pair { display: grid; grid-template-columns: 1fr 1fr; }
+.act-card.pair .btn { flex-direction: column; justify-content: center; gap: 6px; min-height: 84px; text-align: center; }
+.act-card.pair .btn::after { display: none; }
+.act-card.pair .btn + .btn { border-top: 0; border-inline-start: 1px solid var(--rule); }
+.act-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--moon-tint); color: var(--moon); font-size: 19px; }
+.act-t { display: flex; flex-direction: column; min-width: 0; text-align: start; line-height: 1.35; }
+.act-t b { font-weight: 600; font-size: 15px; color: var(--ink); }
+.act-t small { font-size: 12px; color: var(--ink-2); font-weight: 400; }
+.act-card.pair .act-t { align-items: center; text-align: center; }
+.act-danger { border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--danger) 7%, transparent); border-radius: var(--r); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.act-danger p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.act-danger .btn { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); background: transparent; }

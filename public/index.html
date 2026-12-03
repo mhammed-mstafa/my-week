@@ -185,13 +185,26 @@
     <div id="editList"></div>
     <button class="btn" id="addItem"><i class="ph-bold ph-plus"></i> إضافة بند</button>
     <p class="hint" id="addHint" hidden>وصلت للحد الأقصى (١٠٠ بند). احذف بندًا لإضافة غيره.</p>
-    <h4>إجراءات</h4>
-    <div class="btn-row">
-      <button class="btn" id="applyForward"><i class="ph ph-copy"></i> طبّق على الأسابيع القادمة</button>
-      <button class="btn" id="pushManage"><i class="ph ph-bell"></i> إدارة الإشعارات</button>
-      <button class="btn" id="exportBtn"><i class="ph ph-download-simple"></i> تصدير نسخة احتياطية</button>
-      <button class="btn" id="importBtn"><i class="ph ph-upload-simple"></i> استيراد نسخة</button>
-      <button class="btn danger" id="resetBtn"><i class="ph ph-trash"></i> مسح كل البيانات</button>
+    <div class="act-group">
+      <div class="act-label">الإدارة</div>
+      <div class="act-card">
+        <button class="btn" id="pushManage"><span class="act-ic"><i class="ph ph-bell"></i></span><span class="act-t"><b>إدارة الإشعارات</b><small>تذكير يومي وملخص الأسبوع</small></span></button>
+        <button class="btn" id="applyForward"><span class="act-ic"><i class="ph ph-copy"></i></span><span class="act-t"><b>طبّق على الأسابيع القادمة</b><small>بنود هذا الأسبوع تبقى للي بعده</small></span></button>
+      </div>
+    </div>
+    <div class="act-group">
+      <div class="act-label">نسختك</div>
+      <div class="act-card pair">
+        <button class="btn" id="exportBtn"><span class="act-ic"><i class="ph ph-download-simple"></i></span><span class="act-t"><b>تصدير نسخة</b><small>ملف احتياطي</small></span></button>
+        <button class="btn" id="importBtn"><span class="act-ic"><i class="ph ph-upload-simple"></i></span><span class="act-t"><b>استيراد نسخة</b><small>من ملف</small></span></button>
+      </div>
+    </div>
+    <div class="act-group">
+      <div class="act-label danger">منطقة الخطر</div>
+      <div class="act-danger">
+        <p>يمسح كل الأسابيع والبنود ويرجّع الدفتر فاضي. مش بيترجع.</p>
+        <button class="btn danger" id="resetBtn"><i class="ph ph-trash"></i> مسح كل البيانات</button>
+      </div>
     </div>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
