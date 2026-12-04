@@ -4,7 +4,7 @@
 // Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
 // slow or gone. Anything from another origin: saved copy first, refreshed in the background.
 // Bump VERSION to drop every saved file.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const FILES = `mw-files-${VERSION}`;
 const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
@@ -19,7 +19,7 @@ const PRECACHE = [
   '/js/push.js', '/js/offline/connectivity.js', '/js/offline/localdb.js', '/js/offline/persist.js',
   '/js/offline/register.js', '/js/offline/window.js',
   '/js/ui/pushSettings.js', '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js', '/js/ui/daybook.js',
-  '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
+  '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/itemCard.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
   '/js/ui/shareCanvas.js', '/js/ui/shareDayCanvas.js', '/js/ui/shareDraw.js', '/js/ui/status.js', '/js/ui/summary.js',
   // Self-hosted fonts and icon fonts (public/fonts/).
   '/fonts/Phosphor-Bold.woff2', '/fonts/Phosphor.woff2', '/fonts/aref-ruqaa-400-arabic.woff2',
