@@ -1,6 +1,6 @@
 // The habits x days grid. render() rebuilds the structure (week change / items edit);
 // clicks and typing patch the row in place, so nothing flashes and text boxes keep their focus.
-import { CHECK_LABELS, DAYS, DAYS_SHORT, LIMITS, PERIODS } from '../config.js';
+import { CHECK_LABELS, DAYS, DAYS_SHORT, DEFAULT_PERIOD, LIMITS, PERIODS } from '../config.js';
 import { addDays, fromKey, prevKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { confetti } from './confetti.js';
@@ -124,6 +124,9 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     const same = adding && adding.at === at && adding.period === period;
     if (adding) cancelAdd(false);
     if (same) return render(false);
+    startAdd(period, at);
+  }
+  function startAdd(period, at) {
     edit.ensurePush();
     adding = { week: store.cur, period, at, item: newItem('', period) };
     render(false);
@@ -140,6 +143,7 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     if (redraw) render(false);
   }
   function saveAdd() {
+    if (!adding) return; // a second tap on a card that was already saved
     const item = adding.item, name = item.name.trim();
     if (!name) { const input = rowsEl.querySelector('.add-slot input[type=text]'); input.focus(); return input.classList.add('bad'); }
     const list = editableItems(store, store.cur);
@@ -174,7 +178,7 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     $('#head').innerHTML = headHtml(key, view.todayIdx);
     rowsEl.classList.remove('enter');
     if (adding && adding.week !== key) adding = null;
-    rowsEl.innerHTML = items.length ? groupsHtml(items, view) : EMPTY_HTML;
+    rowsEl.innerHTML = items.length || adding ? groupsHtml(items, view) : EMPTY_HTML;
     if (animate) {
       void rowsEl.offsetWidth; // restart the entrance animation
       rowsEl.classList.add('enter');
@@ -219,13 +223,19 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
   }
 
   rowsEl.addEventListener('click', e => {
-    if (e.target.closest('#emptyAdd')) return onAddFirst();
+    if (e.target.closest('#emptyAdd')) return startAdd(DEFAULT_PERIOD, 0);
     const add = e.target.closest('[data-add]');
     if (add) return openAdd(add);
     const toggle = e.target.closest('.note-tg');
     if (toggle) return toggleNotes(toggle);
     const button = e.target.closest('button.cb');
     if (button) cycleCheck(button);
+  });
+  // Enter saves the inline card, Escape cancels it.
+  rowsEl.addEventListener('keydown', e => {
+    if (!adding || !e.target.closest('.add-slot')) return;
+    if (e.key === 'Enter' && e.target.matches('input[type=text]')) { e.preventDefault(); saveAdd(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); cancelAdd(); }
   });
   rowsEl.addEventListener('input', e => {
     const input = e.target.closest('input[data-f]');
