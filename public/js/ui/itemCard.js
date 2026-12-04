@@ -27,7 +27,7 @@ export const cardHtml = (item, rem, daysOpen, { add = false, locked = false } = 
   <div class="${add ? 'edit-row add-card' : 'edit-row'}" data-id="${esc(item.id)}" ${add ? `style="--pc:var(--p-${periodOf(item.period)})"` : ''}>
     <div class="l1">
       ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>'}
-      <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" placeholder="اسم البند" aria-label="اسم البند">
+      <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" placeholder="اسم المهمة" aria-label="اسم المهمة">
     </div>
     ${locked ? '' : `<div class="period-pick" role="group" aria-label="الفترة">${periodChips(periodOf(item.period))}</div>`}
     <div class="days-bar"><span>أيام المتابعة</span>${daysOpen ? allButton(item) : ''}</div>
@@ -41,7 +41,7 @@ export const cardHtml = (item, rem, daysOpen, { add = false, locked = false } = 
       <button type="button" class="sm-btn track${item.track ? ' on' : ''}" data-a="track" aria-pressed="${!!item.track}"><i class="ph ph-timer"></i><span>تتبع المهمة</span></button>
       ${add ? '' : '<button type="button" class="sm-btn danger" data-a="del" aria-label="حذف"><i class="ph-bold ph-trash"></i></button>'}
     </div>
-    ${add ? '<div class="acts"><button type="button" class="btn primary" data-a="save"><i class="ph-bold ph-check"></i> إضافة البند</button><button type="button" class="btn ghost" data-a="cancel">إلغاء</button></div>' : ''}
+    ${add ? '<div class="acts"><button type="button" class="btn primary" data-a="save"><i class="ph-bold ph-check"></i> إضافة المهمة</button><button type="button" class="btn ghost" data-a="cancel">إلغاء</button></div>' : ''}
   </div>`;
 
 

@@ -79,7 +79,7 @@ const stats = computed(() => s.value);
       <span class="lg"><i class="lg-dot s0" />فارغة</span>
     </p>
     <div id="head" class="days-head">
-      <div class="h-name">البند</div>
+      <div class="h-name">المهمة</div>
       <div class="dh">
         <span v-for="(day, i) in DAYS" :key="i" :class="{ today: i === todayIdx }">
           <b class="f">{{ day }}</b><b class="s">{{ DAYS_SHORT[i] }}</b><small>{{ addDays(firstDay, i).getDate() }}</small>
@@ -90,8 +90,8 @@ const stats = computed(() => s.value);
     <div id="rows" :key="session.rowsKey" :class="{ enter: session.animateRows }">
       <div v-if="!rows.length" class="empty">
         <svg class="logo" aria-hidden="true"><use href="#logo" /></svg>
-        <p>دفترك فارغ. أضف أول بند، وليكن شيئًا صغيرًا تفعله كل يوم.</p>
-        <button id="emptyAdd" class="btn primary" type="button" @click="emit('add-first')"><i class="ph-bold ph-plus" /> أضف أول بند</button>
+        <p>دفترك فارغ. أضف أول مهمة، وليكن شيئًا صغيرًا تفعله كل يوم.</p>
+        <button id="emptyAdd" class="btn primary" type="button" @click="emit('add-first')"><i class="ph-bold ph-plus" /> أضف أول مهمة</button>
       </div>
       <template v-for="(r, index) in rows" :key="r.item.id">
         <h3 v-if="r.startsPeriod" class="period" :style="r.colour">{{ PERIODS[r.period] }}</h3>

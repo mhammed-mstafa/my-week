@@ -159,7 +159,7 @@ async function copy() {
     status.value = 'تعذّر النسخ، استخدم «حفظ الصورة».';
   }
 }
-const SECTIONS = [['items', 'البنود'], ['sessions', 'الجلسات'], ['log', 'سجل الوقت'], ['notes', 'الملاحظات']];
+const SECTIONS = [['items', 'المهام'], ['sessions', 'الجلسات'], ['log', 'سجل الوقت'], ['notes', 'الملاحظات']];
 const SIZES = ['auto', 'portrait', 'story'];
 </script>
 

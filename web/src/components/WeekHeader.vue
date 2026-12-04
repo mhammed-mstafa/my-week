@@ -22,7 +22,7 @@ const isToday = computed(() => { session.tick; return cur.value === todayKey(); 
         <span id="saved" class="saved" :class="{ on: session.savedOn }" aria-hidden="true"><i class="dot"></i> <span>تم الحفظ</span></span>
         <span id="savedNote" class="sr-only" role="status">{{ session.savedNote }}</span>
         <button v-show="hasItems" id="shareBtn" class="icon-btn" aria-label="مشاركة الأسبوع كصورة" :disabled="futureWeek" :title="futureWeek ? MESSAGES.SHARE_FUTURE : null" @click="emit('share')"><i class="ph ph-share-network" /></button>
-        <button id="editBtn" class="icon-btn" aria-label="تعديل البنود والبيانات" @click="emit('edit')"><i class="ph ph-gear-six" /></button>
+        <button id="editBtn" class="icon-btn" aria-label="تعديل المهام والبيانات" @click="emit('edit')"><i class="ph ph-gear-six" /></button>
       </div>
     </div>
     <div class="weekbar">

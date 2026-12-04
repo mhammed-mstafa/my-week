@@ -54,14 +54,14 @@ const dayStamp = localNow => `${localNow.getFullYear()}-${String(localNow.getMon
 // Same texts as the mobile app (src/notifications.js), so phone and web read the same.
 function payloadFor(kind, ctx) {
   if (kind === 'daily') {
-    const body = ctx && ctx.total && ctx.open ? `فاضل ${ctx.open} من ${ctx.total} بنود النهاردة. افتح أسبوعك.` : 'وقت تراجع أسبوعك وتسجل اللي خلصته.';
+    const body = ctx && ctx.total && ctx.open ? `فاضل ${ctx.open} من ${ctx.total} ${ctx.total === 1 ? 'مهمة' : ctx.total === 2 ? 'مهمتين' : ctx.total <= 10 ? 'مهام' : 'مهمة'} النهاردة. افتح أسبوعك.` : 'وقت تراجع أسبوعك وتسجل اللي خلصته.';
     return { title: 'أسبوعي', body, url: '/' };
   }
   if (kind === 'weekly') {
     const body = ctx && ctx.total ? `أنجزت ${ctx.done} من ${ctx.total} خانة هذا الأسبوع (${ctx.percent}%). راجع أسبوعك قبل ما يخلص.` : 'وقت تراجع أسبوعك قبل ما يخلص.';
     return { title: 'ملخص أسبوعك', body, url: '/' };
   }
-  return { title: 'تذكير', body: (ctx && ctx.itemName) || 'عندك بند في أسبوعك.', url: '/' };
+  return { title: 'تذكير', body: (ctx && ctx.itemName) || 'عندك مهمة في أسبوعك.', url: '/' };
 }
 
 module.exports = { configured, sendOne, dueReminders, dayStamp, payloadFor };

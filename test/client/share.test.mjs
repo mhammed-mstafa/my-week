@@ -73,5 +73,5 @@ test('the layout stays inside the picture and ends with the footer', () => {
 });
 
 test('moreText agrees with the number', () => {
-  assert.deepEqual([1, 2, 5, 12].map(moreText), ['+ بند آخر', '+ بندان آخران', '+ 5 بنود أخرى', '+ 12 بندًا آخر']);
+  assert.deepEqual([1, 2, 5, 12].map(moreText), ['+ مهمة أخرى', '+ مهمتان أخريان', '+ 5 مهام أخرى', '+ 12 مهمة أخرى']);
 });

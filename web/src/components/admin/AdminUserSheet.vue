@@ -227,13 +227,13 @@ defineExpose({ open, close });
 
         <details class="d-sec" :open="openSections.has('usage')" @toggle="onToggle('usage', $event)"><summary>الاستخدام</summary><div class="d-sec-body">
           <div class="d-info">
-            <div><span>البنود</span><strong>{{ num(data.usage.habits) }}</strong></div>
+            <div><span>المهام</span><strong>{{ num(data.usage.habits) }}</strong></div>
             <div><span>أسابيع مكتوبة</span><strong>{{ num(data.usage.weeks) }}</strong></div>
             <div><span>آخر نشاط</span><strong>{{ ago(data.usage.lastActive) }}</strong></div>
           </div>
           <h4>نسبة الإنجاز في آخر ٦ أسابيع</h4>
           <WeekBars :rows="data.usage.recent" />
-          <p class="d-note">أرقام فقط: لا يرى الأدمن أسماء البنود ولا ما كتبه المستخدم.</p>
+          <p class="d-note">أرقام فقط: لا يرى الأدمن أسماء المهام ولا ما كتبه المستخدم.</p>
         </div></details>
 
         <details class="d-sec" :open="openSections.has('edit')" @toggle="onToggle('edit', $event)"><summary>تعديل الاسم والإيميل</summary><div class="d-sec-body">
@@ -256,7 +256,7 @@ defineExpose({ open, close });
         </div></details>
 
         <details class="d-sec" :open="openSections.has('danger')" @toggle="onToggle('danger', $event)"><summary>منطقة الخطر</summary><div class="d-sec-body">
-          <p class="d-note">يُحذف الحساب وكل أسابيعه وبنوده نهائيًا ولا يمكن التراجع.</p>
+          <p class="d-note">يُحذف الحساب وكل أسابيعه ومهامه نهائيًا ولا يمكن التراجع.</p>
           <button class="btn danger" type="button" :disabled="busy || data.user.id === me?.id || data.user.role === 'admin'" @click="act('delete')"><i class="ph ph-trash"></i> حذف الحساب وبياناته</button>
         </div></details>
       </div>

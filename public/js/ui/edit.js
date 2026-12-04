@@ -54,7 +54,7 @@ export function createEdit({ store, sync, onClosed }) {
 
   async function runRowAction(action, id) {
     if (action !== 'del') return;
-    if (!await ask('حذف هذا البند من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف البند', true)) return;
+    if (!await ask('حذف هذه المهمة من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف المهمة', true)) return;
     // Look it up again: the list may have changed while the question was open.
     const index = items().findIndex(x => x.id === id);
     if (index < 0) return;
@@ -64,12 +64,12 @@ export function createEdit({ store, sync, onClosed }) {
   }
 
   async function applyForward() {
-    if (!await ask('ستصبح بنود هذا الأسبوع وأيام تتبّعها هي بنود كل الأسابيع القادمة. بياناتها لا تُمسح. متابعة؟', 'تطبيق')) return;
+    if (!await ask('ستصبح مهام هذا الأسبوع وأيام تتبّعها هي مهام كل الأسابيع القادمة. بياناتها لا تُمسح. متابعة؟', 'تطبيق')) return;
     const button = $('#applyForward');
     button.disabled = true;
     try {
       await sync.applyForward();
-      await say('تم تطبيق بنود هذا الأسبوع على الأسابيع القادمة.');
+      await say('تم تطبيق مهام هذا الأسبوع على الأسابيع القادمة.');
     } catch (err) {
       await say(err.message);
     } finally {
