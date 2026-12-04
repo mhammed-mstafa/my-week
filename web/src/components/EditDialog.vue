@@ -52,7 +52,7 @@ async function addItem() {
 defineExpose({ addItem });
 
 async function remove(item) {
-  if (!await ask('حذف هذا البند من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف البند', true)) return;
+  if (!await ask('حذف هذه المهمة من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف المهمة', true)) return;
   const index = items.value.findIndex(x => x.id === item.id);
   if (index < 0) return;
   items.value.splice(index, 1);
@@ -69,11 +69,11 @@ function pickDay(item, day) {
   changed();
 }
 async function applyForward() {
-  if (!await ask('ستصبح بنود هذا الأسبوع وأيام تتبّعها هي بنود كل الأسابيع القادمة. بياناتها لا تُمسح. متابعة؟', 'تطبيق')) return;
+  if (!await ask('ستصبح مهام هذا الأسبوع وأيام تتبّعها هي مهام كل الأسابيع القادمة. بياناتها لا تُمسح. متابعة؟', 'تطبيق')) return;
   applying.value = true;
   try {
     await session.sync.applyForward();
-    await say('تم تطبيق بنود هذا الأسبوع على الأسابيع القادمة.');
+    await say('تم تطبيق مهام هذا الأسبوع على الأسابيع القادمة.');
   } catch (err) {
     await say(err.message);
   } finally {
@@ -109,12 +109,12 @@ const periods = Object.entries(PERIODS);
       <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/v2/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
       <h4>الصوت</h4>
       <label class="share-opt"><input id="soundToggle" v-model="soundOn" type="checkbox" @change="setSound"> المؤثرات الصوتية</label>
-      <h4>البنود (تظهر كصفوف في الشبكة)</h4>
+      <h4>المهام (تظهر كصفوف في الشبكة)</h4>
       <p id="scopeNote" class="hint scope">التعديلات هنا تخص أسبوع {{ weekRangeText(weekKey) }} فقط، ولا تغيّر الأسابيع السابقة.</p>
       <div id="editList" ref="listEl">
         <div v-for="(item, index) in items" :key="item.id" class="edit-row" :data-id="item.id">
           <div class="l1">
-            <input v-model="item.name" type="text" :maxlength="LIMITS.MAX_NAME" aria-label="اسم البند" @input="changed">
+            <input v-model="item.name" type="text" :maxlength="LIMITS.MAX_NAME" aria-label="اسم المهمة" @input="changed">
             <select :value="periodOf(item.period)" aria-label="الفترة" @change="item.period = $event.target.value; changed()">
               <option v-for="[key, name] in periods" :key="key" :value="key">{{ name }}</option>
             </select>
@@ -136,12 +136,12 @@ const periods = Object.entries(PERIODS);
           </div>
         </div>
       </div>
-      <button id="addItem" class="btn" :disabled="full" @click="addItem"><i class="ph-bold ph-plus" /> إضافة بند</button>
-      <p v-show="full" id="addHint" class="hint">وصلت للحد الأقصى (١٠٠ بند). احذف بندًا لإضافة غيره.</p>
+      <button id="addItem" class="btn" :disabled="full" @click="addItem"><i class="ph-bold ph-plus" /> إضافة مهمة</button>
+      <p v-show="full" id="addHint" class="hint">وصلت للحد الأقصى (١٠٠ مهمة). احذف مهمة لإضافة غيرها.</p>
       <div class="act-group">
         <div class="act-label">الإدارة</div>
         <div class="act-card">
-          <button id="applyForward" class="btn" :disabled="applying" @click="applyForward"><span class="act-ic"><i class="ph ph-copy" /></span><span class="act-t"><b>طبّق على الأسابيع القادمة</b><small>بنود هذا الأسبوع تبقى للي بعده</small></span></button>
+          <button id="applyForward" class="btn" :disabled="applying" @click="applyForward"><span class="act-ic"><i class="ph ph-copy" /></span><span class="act-t"><b>طبّق على الأسابيع القادمة</b><small>مهام هذا الأسبوع تبقى للي بعده</small></span></button>
         </div>
       </div>
       <div class="act-group">
@@ -154,7 +154,7 @@ const periods = Object.entries(PERIODS);
       <div class="act-group">
         <div class="act-label danger">منطقة الخطر</div>
         <div class="act-danger">
-          <p>يمسح كل الأسابيع والبنود ويرجّع الدفتر فاضي. مش بيترجع.</p>
+          <p>يمسح كل الأسابيع والمهام ويرجّع الدفتر فاضي. مش بيترجع.</p>
           <button id="resetBtn" ref="resetBtn" class="btn danger" @click="backup.erase(resetBtn)"><i class="ph ph-trash" /> مسح كل البيانات</button>
         </div>
       </div>

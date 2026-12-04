@@ -73,7 +73,7 @@ test('an empty day keeps its habits, faded, and says the page is blank', () => {
 
 test('the cut is always announced, with the Arabic number agreement', () => {
   assert.deepEqual([1, 2, 5, 12].map(n => moreInApp(n, 'item')), [
-    '+ بند أكتر في التطبيق', '+ بندين أكتر في التطبيق', '+ 5 بنود أكتر في التطبيق', '+ 12 بند أكتر في التطبيق',
+    '+ مهمة أكتر في التطبيق', '+ مهمتين أكتر في التطبيق', '+ 5 مهام أكتر في التطبيق', '+ 12 مهمة أكتر في التطبيق',
   ]);
   assert.deepEqual([1, 2, 5, 12].map(n => moreInApp(n, 'session')), [
     '+ جلسة أكتر في التطبيق', '+ جلستين أكتر في التطبيق', '+ 5 جلسات أكتر في التطبيق', '+ 12 جلسة أكتر في التطبيق',

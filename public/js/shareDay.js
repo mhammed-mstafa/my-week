@@ -21,14 +21,17 @@ export function logTotalText(min) {
   return m ? `${h} س ${m} د` : `${h} س`;
 }
 
-// "+ 3 بنود أكتر في التطبيق" — the cut is always announced, with the Arabic number agreement.
+// "+ 3 مهام أكتر في التطبيق" — the cut is always announced, with the Arabic number agreement.
+// Arabic number agreement for "task": one, two, three to ten, eleven and above.
+const taskWord = n => (n === 1 ? 'مهمة' : n === 2 ? 'مهمتين' : n <= 10 ? 'مهام' : 'مهمة');
+
 export function moreInApp(n, kind) {
   const words = {
-    item: ['بند', 'بندين', 'بنود', 'بند'],
+    item: ['مهمة', 'مهمتين', 'مهام', 'مهمة'],
     session: ['جلسة', 'جلستين', 'جلسات', 'جلسة'],
     break: ['استراحة', 'استراحتين', 'استراحات', 'استراحة'],
     log: ['فترة', 'فترتين', 'فترات', 'فترة'],
-  }[kind] || ['بند', 'بندين', 'بنود', 'بند'];
+  }[kind] || ['مهمة', 'مهمتين', 'مهام', 'مهمة'];
   const one = n === 1 ? words[0] : n === 2 ? words[1] : n <= 10 ? words[2] : words[3];
   // One and two are written without a number; from three on it is counted.
   return n <= 2 ? `+ ${one} أكتر في التطبيق` : `+ ${n} ${one} أكتر في التطبيق`;
@@ -50,7 +53,7 @@ export function buildDayModel({ items, week, weekKey, index, userName = '' }) {
   const empty = !done && !day.w.length && !log.length && !notes.length;
   const ratio = rows.length ? done / rows.length : 0;
   const parts = [];
-  if (rows.length) parts.push(`${done} من ${rows.length} بنود`);
+  if (rows.length) parts.push(`${done} من ${rows.length} ${taskWord(rows.length)}`);
   if (stats.total) parts.push(`${stats.total} جلسة`);
 
   return {

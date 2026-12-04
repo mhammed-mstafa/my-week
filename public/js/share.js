@@ -61,11 +61,11 @@ export function buildShareModel({ items, week, prevWeek, weekKey, userName = '',
   };
 }
 
-// "+ 3 بنود أخرى" with the Arabic number agreement.
+// "+ 3 مهام أخرى" with the Arabic number agreement.
 export function moreText(n) {
-  if (n === 1) return '+ بند آخر';
-  if (n === 2) return '+ بندان آخران';
-  return n <= 10 ? `+ ${n} بنود أخرى` : `+ ${n} بندًا آخر`;
+  if (n === 1) return '+ مهمة أخرى';
+  if (n === 2) return '+ مهمتان أخريان';
+  return n <= 10 ? `+ ${n} مهام أخرى` : `+ ${n} مهمة أخرى`;
 }
 
 // How many rows fit in `avail` pixels and how tall each one is. Rows that don't fit collapse into "+ N more".

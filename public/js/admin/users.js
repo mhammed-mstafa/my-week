@@ -28,7 +28,7 @@ export function createUsers({ me, fail, onChanged, openAudit, onSheetClosed }) {
       <span class="u-name"><span>${esc(u.name)}</span>${badges(u)}</span>
       <i class="ph ph-caret-left" aria-hidden="true"></i>
       <span class="u-mail" dir="ltr">${esc(u.email)}</span>
-      <span class="u-meta">سجّل ${esc(ago(u.createdAt))} · آخر نشاط: ${esc(ago(u.lastActive))} · ${num(u.weeks)} أسبوع · ${num(u.habits)} بند</span>
+      <span class="u-meta">سجّل ${esc(ago(u.createdAt))} · آخر نشاط: ${esc(ago(u.lastActive))} · ${num(u.weeks)} أسبوع · ${num(u.habits)} ${u.habits === 1 ? 'مهمة' : u.habits === 2 ? 'مهمتان' : u.habits <= 10 ? 'مهام' : 'مهمة'}</span>
     </button>`;
   }
 
@@ -112,13 +112,13 @@ export function createUsers({ me, fail, onChanged, openAudit, onSheetClosed }) {
       <span>${esc(monthDay(r.week))}</span>
     </div>`).join('');
     return `<div class="d-info">
-        <div><span>البنود</span><strong>${num(usage.habits)}</strong></div>
+        <div><span>المهام</span><strong>${num(usage.habits)}</strong></div>
         <div><span>أسابيع مكتوبة</span><strong>${num(usage.weeks)}</strong></div>
         <div><span>آخر نشاط</span><strong>${esc(ago(usage.lastActive))}</strong></div>
       </div>
       <h4>نسبة الإنجاز في آخر ٦ أسابيع</h4>
       <div class="weekcols">${weeks}</div>
-      <p class="d-note">أرقام فقط: لا يرى الأدمن أسماء البنود ولا ما كتبه المستخدم.</p>`;
+      <p class="d-note">أرقام فقط: لا يرى الأدمن أسماء المهام ولا ما كتبه المستخدم.</p>`;
   }
 
   function actionsHtml(u) {
@@ -148,7 +148,7 @@ export function createUsers({ me, fail, onChanged, openAudit, onSheetClosed }) {
       <p class="d-status" id="dEditStatus" role="status"></p>
     </form>`;
 
-  const dangerHtml = (u, lock) => `<p class="d-note">يُحذف الحساب وكل أسابيعه وبنوده نهائيًا ولا يمكن التراجع.</p>
+  const dangerHtml = (u, lock) => `<p class="d-note">يُحذف الحساب وكل أسابيعه ومهامه نهائيًا ولا يمكن التراجع.</p>
     <button class="btn danger" type="button" data-act="delete"${lock}><i class="ph ph-trash"></i> حذف الحساب وبياناته</button>`;
 
   async function open(id) {

@@ -5,7 +5,7 @@ import { dayIndex, weekKeyOf } from './dates.js';
 const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const newId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
-export const newItem = (name = 'بند جديد', period = DEFAULT_PERIOD, track = false) => ({ id: newId(), name, period, track, days: ALL_DAYS });
+export const newItem = (name = 'مهمة جديدة', period = DEFAULT_PERIOD, track = false) => ({ id: newId(), name, period, track, days: ALL_DAYS });
 
 // Which days a habit is tracked on. A missing mask (rows saved before this existed) means every day.
 const maskOf = item => (item && Number.isInteger(item.days) && item.days >= 1 && item.days <= ALL_DAYS ? item.days : ALL_DAYS);
@@ -105,7 +105,7 @@ export function summaryTitle(percent, elapsed) {
 }
 
 export function summarySubtitle({ done, total }, itemCount, elapsed) {
-  if (!itemCount) return 'دفترك ينتظر أول بند';
+  if (!itemCount) return 'دفترك ينتظر أول مهمة';
   return elapsed ? `أنجزت ${done} من ${total} خانة حتى الآن` : 'سجّل بداياتك مبكرًا لتسهل المقارنة';
 }
 

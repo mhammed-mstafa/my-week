@@ -14,8 +14,8 @@ import {
 const CELL_ICONS = '<i class="ph-bold ph-check ck"></i><i class="ph-bold ph-minus x"></i>';
 const EMPTY_HTML = `<div class="empty">
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-  <p>دفترك فارغ. أضف أول بند، وليكن شيئًا صغيرًا تفعله كل يوم.</p>
-  <button class="btn primary" id="emptyAdd" type="button"><i class="ph-bold ph-plus"></i> أضف أول بند</button>
+  <p>دفترك فارغ. أضف أول مهمة، وليكن شيئًا صغيرًا تفعله كل يوم.</p>
+  <button class="btn primary" id="emptyAdd" type="button"><i class="ph-bold ph-plus"></i> أضف أول مهمة</button>
 </div>`;
 
 const cellLabel = (item, day, value) => `${item.name} — ${DAYS[day]}: ${CHECK_LABELS[value]}`;
@@ -26,14 +26,14 @@ const notesPreview = (start, end) => {
 
 // A period header with its "+" (opens the inline add card under it). `at` is where in the rows a new item lands.
 const periodHead = (period, colour, at, adding, quiet) => `<h3 class="period${quiet && !adding ? ' quiet' : ''}" style="${colour}" data-p="${period}">${PERIODS[period]}
-  <button type="button" class="p-add${adding ? ' on' : ''}" data-add="${at}" aria-expanded="${adding}" aria-label="${adding ? 'إلغاء الإضافة' : `أضف بندًا في ${PERIODS[period]}`}"><i class="ph-bold ${adding ? 'ph-x' : 'ph-plus'}"></i></button></h3>`;
+  <button type="button" class="p-add${adding ? ' on' : ''}" data-add="${at}" aria-expanded="${adding}" aria-label="${adding ? 'إلغاء الإضافة' : `أضف مهمة في ${PERIODS[period]}`}"><i class="ph-bold ${adding ? 'ph-x' : 'ph-plus'}"></i></button></h3>`;
 
 function headHtml(weekKey, todayIdx) {
   const first = fromKey(weekKey);
   const days = DAYS.map((day, i) => `<span class="${i === todayIdx ? 'today' : ''}">
     <b class="f">${day}</b><b class="s">${DAYS_SHORT[i]}</b><small>${addDays(first, i).getDate()}</small>
   </span>`).join('');
-  return `<div class="h-name">البند</div><div class="dh">${days}</div>
+  return `<div class="h-name">المهمة</div><div class="dh">${days}</div>
     <div class="h-start">بداية الأسبوع</div><div class="h-end">نهاية الأسبوع</div><div class="h-cnt">العدد</div>`;
 }
 
@@ -147,7 +147,7 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     const item = adding.item, name = item.name.trim();
     if (!name) { const input = rowsEl.querySelector('.add-slot input[type=text]'); input.focus(); return input.classList.add('bad'); }
     const list = editableItems(store, store.cur);
-    if (list.length >= LIMITS.MAX_ITEMS) return say('وصلت للحد الأقصى للبنود. احذف بندًا لإضافة غيره.');
+    if (list.length >= LIMITS.MAX_ITEMS) return say('وصلت للحد الأقصى للمهام. احذف مهمة لإضافة غيرها.');
     item.name = name;
     list.splice(Math.min(adding.at, list.length), 0, item);
     draftOpenDays.delete(item.id);

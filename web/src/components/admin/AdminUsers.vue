@@ -89,7 +89,7 @@ defineExpose({ load, setFilter });
           <span class="u-name"><span>{{ u.name }}</span><UserBadges :user="u" /></span>
           <i class="ph ph-caret-left" aria-hidden="true"></i>
           <span class="u-mail" dir="ltr">{{ u.email }}</span>
-          <span class="u-meta">سجّل {{ ago(u.createdAt) }} · آخر نشاط: {{ ago(u.lastActive) }} · {{ num(u.weeks) }} أسبوع · {{ num(u.habits) }} بند</span>
+          <span class="u-meta">سجّل {{ ago(u.createdAt) }} · آخر نشاط: {{ ago(u.lastActive) }} · {{ num(u.weeks) }} أسبوع · {{ num(u.habits) }} {{ u.habits === 1 ? 'مهمة' : u.habits === 2 ? 'مهمتان' : u.habits <= 10 ? 'مهام' : 'مهمة' }}</span>
         </button>
         <p v-if="!users.length" class="empty-note">{{ emptyText() }}</p>
       </template>

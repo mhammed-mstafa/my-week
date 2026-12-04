@@ -75,7 +75,7 @@ export const SHARE = {
   // same two heights; only the blocks below it differ (a habit list, sessions with breaks, the time log, the notes).
   DAY: {
     PREFS_KEY: 'mw_share_day',
-    SECTIONS: { items: 'بنود اليوم', sessions: 'جلسات العمل', log: 'سجل الوقت', notes: 'ملاحظات' },
+    SECTIONS: { items: 'مهام اليوم', sessions: 'جلسات العمل', log: 'سجل الوقت', notes: 'ملاحظات' },
     LAYOUT: {
       pad: 52, head: 176, summary: 230, gap: 20,
       secGap: 26, secHead: 74, moreH: 48, emptyH: 230,

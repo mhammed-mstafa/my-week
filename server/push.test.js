@@ -33,7 +33,7 @@ test('per-item reminders carry the item id', () => {
 });
 
 test('messages match the mobile app texts', () => {
-  assert.equal(payloadFor('daily', { total: 4, open: 2 }).body, 'فاضل 2 من 4 بنود النهاردة. افتح أسبوعك.');
+  assert.equal(payloadFor('daily', { total: 4, open: 2 }).body, 'فاضل 2 من 4 مهام النهاردة. افتح أسبوعك.');
   assert.equal(payloadFor('daily', { total: 0, open: 0 }).body, 'وقت تراجع أسبوعك وتسجل اللي خلصته.');
   assert.equal(payloadFor('weekly', { done: 8, total: 16, percent: 50 }).body, 'أنجزت 8 من 16 خانة هذا الأسبوع (50%). راجع أسبوعك قبل ما يخلص.');
   assert.equal(payloadFor('item', { itemName: 'قراءة' }).body, 'قراءة');
