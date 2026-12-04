@@ -83,8 +83,8 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
         <div class="r-name">
           <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
           <h4>${esc(item.name)}</h4>
+          <button type="button" class="r-bell${rem.on ? ' on' : ''}" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="${rem.on ? 'تذكير' : 'ضبط تذكير'} ${esc(item.name)}"><i class="${rem.on ? 'ph-bold ph-bell-ringing' : 'ph ph-bell'}"></i></button>
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
-          ${rem.on ? `<label class="rem-chip"><i class="ph-bold ph-bell-ringing"></i><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}"></label>` : ''}
           <div class="r-count m"><b>${doneIn(item, checks)}</b> / ${activeDays(item)}</div>
         </div>
         <div class="r-days">${checks.map((v, day) => cellHtml(item, day, v, todayIdx, elapsed)).join('')}</div>
@@ -228,6 +228,44 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     if (edit.pushUi.itemState(id).on === was) await say('تعذّر ضبط التذكير. تأكد إن المتصفح سامح بالإشعارات للموقع.');
   }
 
+  // ---- the bell popover: shows the reminder time above the bell, editable ----
+  let pop = null; // { el, button }
+  function closePop() {
+    if (!pop) return;
+    pop.button.setAttribute('aria-expanded', 'false');
+    pop.el.remove();
+    pop = null;
+  }
+  function openPop(button) {
+    closePop();
+    const row = button.closest('.row'), id = row.dataset.id, rem = edit.pushUi.itemState(id);
+    if (!rem.on) return;
+    const el = document.createElement('div');
+    el.className = 'bell-pop';
+    el.setAttribute('role', 'dialog');
+    el.innerHTML = `<span>وقت التذكير</span><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت التذكير">`;
+    row.appendChild(el);
+    const bc = button.offsetLeft + button.offsetWidth / 2;
+    el.style.bottom = `${row.clientHeight - button.offsetTop + 6}px`;
+    el.style.left = `${Math.max(4, Math.min(bc - el.offsetWidth / 2, row.clientWidth - el.offsetWidth - 4))}px`;
+    el.style.setProperty('--ax', `${bc - parseFloat(el.style.left)}px`);
+    button.setAttribute('aria-expanded', 'true');
+    pop = { el, button };
+  }
+  async function bellTap(button) {
+    if (pop && pop.button === button) return closePop();
+    closeMenu();
+    const id = button.closest('.row').dataset.id;
+    if (!edit.pushUi.itemState(id).on) {
+      await toggleReminder(id);
+      if (!edit.pushUi.itemState(id).on) return;
+      button = rowsEl.querySelector(`.row[data-id="${CSS.escape(id)}"] [data-bell]`);
+    }
+    if (button) openPop(button);
+  }
+  document.addEventListener('click', e => { if (pop && !e.target.closest('.bell-pop, [data-bell]')) closePop(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { const b = pop.button; closePop(); b.focus(); } });
+
   // ---- the row menu (⋮) ----
   let menu = null; // { el, button }
   function closeMenu() {
@@ -288,6 +326,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     if (editing && (editing.week !== key || !items.some(x => x.id === editing.id))) editing = null;
     edit.ensurePush();
     menu = null;
+    pop = null;
     // An empty notebook keeps its welcome text, with every period header (and its +) under it.
     rowsEl.innerHTML = (items.length || adding ? '' : EMPTY_HTML) + groupsHtml(items, view);
     if (animate) {
@@ -337,12 +376,14 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     if (e.target.closest('#emptyAdd')) return startAdd(DEFAULT_PERIOD, 0);
     const add = e.target.closest('[data-add]');
     if (add) return openAdd(add);
+    const bellBtn = e.target.closest('[data-bell]');
+    if (bellBtn) return bellTap(bellBtn);
     const dots = e.target.closest('[data-menu]');
-    if (dots) return openMenu(dots);
+    if (dots) { closePop(); return openMenu(dots); }
     const choice = e.target.closest('[data-m]');
     if (choice) {
       const id = choice.closest('.row').dataset.id, which = choice.dataset.m;
-      closeMenu();
+      closeMenu(); closePop();
       if (which === 'edit') return startEdit(id);
       if (which === 'remind') return toggleReminder(id);
       return removeItem(id);
