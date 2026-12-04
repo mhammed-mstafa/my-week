@@ -83,7 +83,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
         <div class="r-name">
           <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
           <h4>${esc(item.name)}</h4>
-          <button type="button" class="r-bell${rem.on ? ' on' : ''}" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="${rem.on ? 'تذكير' : 'ضبط تذكير'} ${esc(item.name)}"><i class="${rem.on ? 'ph-bold ph-bell-ringing' : 'ph ph-bell'}"></i></button>
+          ${rem.on ? `<button type="button" class="r-bell on" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ph-bell-ringing"></i></button>` : ''}
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
           <div class="r-count m"><b>${doneIn(item, checks)}</b> / ${activeDays(item)}</div>
         </div>
@@ -230,6 +230,10 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
 
   // ---- the bell popover: shows the reminder time above the bell, editable ----
   let pop = null; // { el, button }
+  function shownTime(t) {
+    const [h, m] = t.split(':').map(Number);
+    return new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
   function closePop() {
     if (!pop) return;
     pop.button.setAttribute('aria-expanded', 'false');
@@ -243,7 +247,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     const el = document.createElement('div');
     el.className = 'bell-pop';
     el.setAttribute('role', 'dialog');
-    el.innerHTML = `<span>وقت التذكير</span><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت التذكير">`;
+    el.innerHTML = `<span>وقت التذكير</span><b dir="ltr">${shownTime(toTime(rem))}</b>`;
     row.appendChild(el);
     const bc = button.offsetLeft + button.offsetWidth / 2;
     el.style.bottom = `${row.clientHeight - button.offsetTop + 6}px`;
@@ -252,16 +256,10 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     button.setAttribute('aria-expanded', 'true');
     pop = { el, button };
   }
-  async function bellTap(button) {
+  function bellTap(button) {
     if (pop && pop.button === button) return closePop();
     closeMenu();
-    const id = button.closest('.row').dataset.id;
-    if (!edit.pushUi.itemState(id).on) {
-      await toggleReminder(id);
-      if (!edit.pushUi.itemState(id).on) return;
-      button = rowsEl.querySelector(`.row[data-id="${CSS.escape(id)}"] [data-bell]`);
-    }
-    if (button) openPop(button);
+    openPop(button);
   }
   document.addEventListener('click', e => { if (pop && !e.target.closest('.bell-pop, [data-bell]')) closePop(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop) { const b = pop.button; closePop(); b.focus(); } });
