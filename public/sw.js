@@ -4,7 +4,7 @@
 // Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
 // slow or gone. Anything from another origin: saved copy first, refreshed in the background.
 // Bump VERSION to drop every saved file.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const FILES = `mw-files-${VERSION}`;
 const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;

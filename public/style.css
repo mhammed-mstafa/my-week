@@ -796,6 +796,8 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .rem-chip .rem-time::-webkit-calendar-picker-indicator { display: none; }
 .grip { height: 44px; width: 30px; border: 0; background: none; color: var(--ink-2); font-size: 22px; display: grid; place-items: center; touch-action: none; cursor: grab; opacity: .8; }
 .edit-row.lifted { position: relative; z-index: 5; border-color: var(--moon); background: oklch(.27 .03 268); box-shadow: 0 18px 34px rgba(0, 0, 0, .55); transform: scale(1.02); transition: none; pointer-events: none; }
+.edit-row.lifted > :not(.l1) { display: none; }
+.edit-row.lifted { padding-block: var(--space-sm); transform-origin: center top; }
 .edit-row.lifted .grip { color: var(--moon); opacity: 1; }
 .drop-line { height: 0; margin: 4px 0; border-top: 2px solid var(--moon); box-shadow: 0 0 12px color-mix(in srgb, var(--moon) 70%, transparent); position: relative; }
 .drop-line::before { content: ""; position: absolute; inset-inline-start: -4px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--moon); }
