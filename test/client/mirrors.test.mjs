@@ -19,7 +19,8 @@ test('limits match server/limits.js', () => {
 test('the limits written in the page match', () => {
   const html = publicFile('index.html');
   assert.ok(html.includes(`id="authName" type="text" autocomplete="name" maxlength="${LIMITS.MAX_USER_NAME}"`));
-  assert.ok(html.includes(`الأقصى (${arabicNumber(LIMITS.MAX_ITEMS)} مهمة)`));
+  // The 100-task cap message now lives on the grid (the + and the add card), not in the settings dialog.
+  assert.ok(publicFile('js/ui/grid.js').includes('وصلت للحد الأقصى للمهام'));
   assert.ok(html.includes(`${arabicNumber(LIMITS.PASSWORD_MIN)} أحرف`));
   assert.ok(publicFile('js/ui/auth.js').includes(`${arabicNumber(LIMITS.PASSWORD_MIN)} أحرف`));
 });

@@ -56,15 +56,15 @@ const sync = createSync(store, {
   onStatus: renderBanner,
   onExpired: expire,
   onRemoteChange: () => renderWeek(false),
-  isEditingItems: () => edit.isOpen(),
+  isEditingItems: () => edit.isOpen() || grid.isBusy(),
   onPersist: () => persister.schedule(),
   isOffline: connectivity.isOffline,
 });
 const persister = createPersister({ db: localdb, store, sync });
 
 const summary = createSummary(store);
-const edit = createEdit({ store, sync, onClosed: () => renderWeek(false) });
-const grid = createGrid({ store, sync, summary, sound, edit, onAddFirst: () => edit.openAndAdd(), onItemsChanged: () => renderWeek(false) });
+const edit = createEdit({ store, sync, onClosed: () => renderWeek(false), onPushChanged: () => renderWeek(false) });
+const grid = createGrid({ store, sync, summary, sound, edit, onItemsChanged: () => renderWeek(false) });
 const share = createShare({ store });
 const daybook = createDaybook({ store, sync, sound, onShareDay: index => share.openDay(index) });
 const nav = createNav({ store, sync, onShow: renderWeek, onExpired: expire });

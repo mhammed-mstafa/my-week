@@ -23,7 +23,7 @@ const allButton = item => `<button type="button" class="all-days" data-all>${all
 const sumHtml = item => { const s = daysSummary(item); return `<span class="ds-t">${s.text}</span><b>${s.count}</b>`; };
 
 // The card of one item: name, period, days behind a caret, then icon controls (bell + time, task tracking, delete).
-export const cardHtml = (item, rem, daysOpen, { add = false, locked = false } = {}) => `
+export const cardHtml = (item, rem, daysOpen, { add = false, locked = false, saveLabel = 'إضافة المهمة' } = {}) => `
   <div class="${add ? 'edit-row add-card' : 'edit-row'}" data-id="${esc(item.id)}" ${add ? `style="--pc:var(--p-${periodOf(item.period)})"` : ''}>
     <div class="l1">
       ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>'}
@@ -41,7 +41,7 @@ export const cardHtml = (item, rem, daysOpen, { add = false, locked = false } = 
       <button type="button" class="sm-btn track${item.track ? ' on' : ''}" data-a="track" aria-pressed="${!!item.track}"><i class="ph ph-timer"></i><span>تتبع المهمة</span></button>
       ${add ? '' : '<button type="button" class="sm-btn danger" data-a="del" aria-label="حذف"><i class="ph-bold ph-trash"></i></button>'}
     </div>
-    ${add ? '<div class="acts"><button type="button" class="btn primary" data-a="save"><i class="ph-bold ph-check"></i> إضافة المهمة</button><button type="button" class="btn ghost" data-a="cancel">إلغاء</button></div>' : ''}
+    ${add ? `<div class="acts"><button type="button" class="btn primary" data-a="save"><i class="ph-bold ph-check"></i> ${saveLabel}</button><button type="button" class="btn ghost" data-a="cancel">إلغاء</button></div>` : ''}
   </div>`;
 
 
