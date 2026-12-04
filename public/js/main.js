@@ -64,7 +64,7 @@ const persister = createPersister({ db: localdb, store, sync });
 
 const summary = createSummary(store);
 const edit = createEdit({ store, sync, onClosed: () => renderWeek(false) });
-const grid = createGrid({ store, sync, summary, sound, onAddFirst: () => edit.openAndAdd() });
+const grid = createGrid({ store, sync, summary, sound, edit, onAddFirst: () => edit.openAndAdd(), onItemsChanged: () => renderWeek(false) });
 const share = createShare({ store });
 const daybook = createDaybook({ store, sync, sound, onShareDay: index => share.openDay(index) });
 const nav = createNav({ store, sync, onShow: renderWeek, onExpired: expire });

@@ -802,3 +802,20 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .drop-line { height: 0; margin: 4px 0; border-top: 2px solid var(--moon); box-shadow: 0 0 12px color-mix(in srgb, var(--moon) 70%, transparent); position: relative; }
 .drop-line::before { content: ""; position: absolute; inset-inline-start: -4px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--moon); }
 body.dragging { user-select: none; -webkit-user-select: none; }
+
+/* "+" on each period header of the grid, and the inline add card under it */
+.period .p-add {
+  order: 2; position: relative; flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, var(--pc) 60%, transparent); background: none; color: var(--pc); font-size: 16px;
+  transition: background .15s, color .15s;
+}
+.period .p-add::before { content: ""; position: absolute; inset: -6px; }
+.period .p-add.on { background: var(--pc); color: var(--moon-ink); border-color: var(--pc); }
+.add-slot { margin: var(--space-sm) 0 var(--space-md); }
+.add-slot .edit-row { margin-top: 0; border-color: color-mix(in srgb, var(--pc) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 14%, transparent); }
+.add-slot .edit-row .l1 { grid-template-columns: minmax(0, 1fr); }
+.add-slot input[type=text] { border-color: var(--pc); }
+.add-slot input[type=text].bad { border-color: var(--danger); }
+.add-card .acts { grid-column: 1 / -1; display: flex; gap: var(--space-sm); }
+.add-card .acts .btn { height: 48px; }
+.add-card .acts .btn.primary { flex: 1; }

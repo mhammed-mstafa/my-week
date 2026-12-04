@@ -1,50 +1,13 @@
 // The edit dialog: the account line and the list of habit rows of the week on screen.
 // Edits belong to that week only; "apply to the coming weeks" copies its rows to the weeks after it.
-import { DAYS, DAYS_SHORT, LIMITS, PERIODS } from '../config.js';
+import { LIMITS } from '../config.js';
 import { weekRangeText } from '../dates.js';
-import { $, esc } from '../dom.js';
+import { $ } from '../dom.js';
 import { editableItems } from '../store.js';
-import { allDaysOn, dayOn, daysSummary, dropIndex, moveItem, newItem, periodOf, toggleAllDays, toggleDay } from '../week.js';
+import { dropIndex, moveItem, newItem } from '../week.js';
 import { ask, say } from './dialogs.js';
-import { createPushSettings, toTime } from './pushSettings.js';
-
-const periodChips = selected => Object.entries(PERIODS)
-  .map(([key, name]) => `<button type="button" class="pchip" data-period="${key}" style="--pc:var(--p-${key})" aria-pressed="${key === selected}">${name}</button>`)
-  .join('');
-
-const dayButtons = item => DAYS.map((day, i) => {
-  const on = dayOn(item, i);
-  return `<button type="button" class="day-chip" data-day="${i}" aria-pressed="${on}" aria-label="${day}">${DAYS_SHORT[i]}</button>`;
-}).join('');
-
-// One button above the chips: selects every day, or (when all are on) clears them all but Saturday.
-const allLabel = item => (allDaysOn(item)
-  ? '<i class="ph-bold ph-x"></i> إلغاء الكل'
-  : '<i class="ph-bold ph-checks"></i> تحديد الكل');
-const allButton = item => `<button type="button" class="all-days" data-all>${allLabel(item)}</button>`;
-
-const sumHtml = item => { const s = daysSummary(item); return `<span class="ds-t">${s.text}</span><b>${s.count}</b>`; };
-
-// The card of one item: name, period, days behind a caret, then icon controls (bell + time, task tracking, delete).
-const rowHtml = (item, index, count, rem, daysOpen) => `
-  <div class="edit-row" data-id="${esc(item.id)}">
-    <div class="l1">
-      <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
-      <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" aria-label="اسم البند">
-    </div>
-    <div class="period-pick" role="group" aria-label="الفترة">${periodChips(periodOf(item.period))}</div>
-    <div class="days-bar"><span>أيام المتابعة</span>${daysOpen ? allButton(item) : ''}</div>
-    <button type="button" class="days-sum" data-daysum aria-expanded="${daysOpen}">
-      <span class="ds-l">${sumHtml(item)}</span><i class="ph-bold ph-caret-down"></i>
-    </button>
-    <div class="days-pick" role="group" aria-label="أيام المتابعة" ${daysOpen ? '' : 'hidden'}>${dayButtons(item)}</div>
-    <div class="tools">
-      <button type="button" class="sm-btn bell${rem.on ? ' on' : ''}" data-a="bell" aria-pressed="${rem.on}" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ${rem.on ? 'ph-bell-ringing' : 'ph-bell'}"></i></button>
-      ${rem.on ? `<label class="rem-chip"><input type="time" class="rem-time" data-rtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}"></label>` : ''}
-      <button type="button" class="sm-btn track${item.track ? ' on' : ''}" data-a="track" aria-pressed="${!!item.track}"><i class="ph ph-timer"></i><span>تتبع المهمة</span></button>
-      <button type="button" class="sm-btn danger" data-a="del" aria-label="حذف"><i class="ph-bold ph-trash"></i></button>
-    </div>
-  </div>`;
+import { bindCard, cardHtml } from './itemCard.js';
+import { createPushSettings } from './pushSettings.js';
 
 export function createEdit({ store, sync, onClosed }) {
   const dialog = $('#dlg'), listEl = $('#editList');
@@ -65,7 +28,7 @@ export function createEdit({ store, sync, onClosed }) {
     $('#acctMail').textContent = store.user ? store.user.email : '';
     $('#adminLink').hidden = !(store.user && store.user.isAdmin);
     $('#scopeNote').textContent = `التعديلات هنا تخص أسبوع ${weekRangeText(weekKey)} فقط، ولا تغيّر الأسابيع السابقة.`;
-    listEl.innerHTML = list.map((item, i) => rowHtml(item, i, list.length, pushUi.itemState(item.id), openDays.has(item.id))).join('');
+    listEl.innerHTML = list.map((item, i) => cardHtml(item, pushUi.itemState(item.id), openDays.has(item.id))).join('');
     const full = list.length >= LIMITS.MAX_ITEMS;
     $('#addItem').disabled = full;
     $('#addHint').hidden = !full;
@@ -90,39 +53,14 @@ export function createEdit({ store, sync, onClosed }) {
   }
 
   async function runRowAction(action, id) {
-    if (action === 'track') {
-      const item = itemById(id);
-      if (!item) return;
-      item.track = !item.track;
-      changed();
-      return render();
-    }
-    if (action === 'del') {
-      if (!await ask('حذف هذا البند من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف البند', true)) return;
-      // Look it up again: the list may have changed while the question was open.
-      const index = items().findIndex(x => x.id === id);
-      if (index < 0) return;
-      items().splice(index, 1);
-      changed();
-      render();
-    }
-  }
-
-  // Patch the chips in place so focus stays where it is.
-  function showDays(row, item) {
-    row.querySelectorAll('[data-day]').forEach(c => c.setAttribute('aria-pressed', dayOn(item, +c.dataset.day)));
-    const all = row.querySelector('[data-all]');
-    if (all) all.innerHTML = allLabel(item); // same button, so keyboard focus stays on it
-    row.querySelector('.days-sum .ds-l').innerHTML = sumHtml(item);
-  }
-
-  // Flip one day (the last remaining day can't be switched off), or all of them.
-  function pickDay(chip) {
-    const item = itemById(chip.closest('.edit-row').dataset.id);
-    if (!item) return;
-    item.days = 'all' in chip.dataset ? toggleAllDays(item) : toggleDay(item, +chip.dataset.day);
+    if (action !== 'del') return;
+    if (!await ask('حذف هذا البند من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف البند', true)) return;
+    // Look it up again: the list may have changed while the question was open.
+    const index = items().findIndex(x => x.id === id);
+    if (index < 0) return;
+    items().splice(index, 1);
     changed();
-    showDays(chip.closest('.edit-row'), item);
+    render();
   }
 
   async function applyForward() {
@@ -139,45 +77,7 @@ export function createEdit({ store, sync, onClosed }) {
     }
   }
 
-  listEl.addEventListener('input', e => {
-    const field = e.target.closest('[data-k]');
-    if (!field) return;
-    const item = itemById(field.closest('.edit-row').dataset.id);
-    if (!item) return;
-    item[field.dataset.k] = field.value;
-    changed();
-  });
-  listEl.addEventListener('change', e => {
-    const tm = e.target.closest('[data-rtime]');
-    if (tm) pushUi.setItemTime(tm.closest('.edit-row').dataset.id, tm.value);
-  });
-  listEl.addEventListener('click', e => {
-    const chip = e.target.closest('[data-day], [data-all]');
-    if (chip) return pickDay(chip);
-    const pc = e.target.closest('[data-period]');
-    if (pc) {
-      const row = pc.closest('.edit-row'), item = itemById(row.dataset.id);
-      if (!item) return;
-      item.period = pc.dataset.period;
-      changed();
-      return row.querySelectorAll('[data-period]').forEach(b => b.setAttribute('aria-pressed', b === pc));
-    }
-    const sum = e.target.closest('[data-daysum]');
-    if (sum) {
-      const row = sum.closest('.edit-row'), id = row.dataset.id;
-      if (openDays.has(id)) openDays.delete(id); else openDays.add(id);
-      const item = itemById(id), open = openDays.has(id);
-      sum.setAttribute('aria-expanded', open);
-      row.querySelector('.days-pick').hidden = !open;
-      row.querySelector('.days-bar').innerHTML = `<span>أيام المتابعة</span>${open ? allButton(item) : ''}`;
-      return;
-    }
-    const button = e.target.closest('[data-a]');
-    if (!button) return;
-    const id = button.closest('.edit-row').dataset.id;
-    if (button.dataset.a === 'bell') return pushUi.toggleItem(id);
-    runRowAction(button.dataset.a, id);
-  });
+  bindCard(listEl, { itemById, changed, rerender: render, openDays, pushUi, onAction: runRowAction });
 
   // Drag a card by its grip to move it. The card follows the finger, a gold line shows where it lands,
   // and the dialog scrolls itself when the finger nears its top or bottom edge.
@@ -246,6 +146,9 @@ export function createEdit({ store, sync, onClosed }) {
     open,
     openAndAdd() { open(); addItem(); },
     isOpen: () => dialog.open,
+    pushUi,
+    // Reminders need the push settings loaded once; the inline add card on the grid uses the same ones.
+    ensurePush() { if (!pushReady) { pushReady = true; pushUi.init(); } },
     close() { if (dialog.open) dialog.close(); },
     // While a request replaces the notebook the dialog is frozen: an edit made now would be lost or overwrite it.
     setBusy(value) {
