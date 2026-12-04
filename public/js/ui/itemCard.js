@@ -20,13 +20,17 @@ const allLabel = item => (allDaysOn(item)
   : '<i class="ph-bold ph-checks"></i> تحديد الكل');
 const allButton = item => `<button type="button" class="all-days" data-all>${allLabel(item)}</button>`;
 
-const sumHtml = item => { const s = daysSummary(item); return `<span class="ds-t">${s.text}</span><b>${s.count}</b>`; };
+// Every day reads "كل ٧ أيام" (not "كل يوم ٧ أيام"); the other cases keep text + count.
+const sumHtml = item => {
+  const s = daysSummary(item);
+  return allDaysOn(item) ? `<span class="ds-t">كل</span><b>${s.count}</b>` : `<span class="ds-t">${s.text}</span><b>${s.count}</b>`;
+};
 
 // The card of one item: name, period, days behind a caret, then icon controls (bell + time, task tracking, delete).
 export const cardHtml = (item, rem, daysOpen, { add = false, locked = false, saveLabel = 'إضافة المهمة' } = {}) => `
   <div class="${add ? 'edit-row add-card' : 'edit-row'}" data-id="${esc(item.id)}" ${add ? `style="--pc:var(--p-${periodOf(item.period)})"` : ''}>
     <div class="l1">
-      ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>'}
+      ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-list"></i></button>'}
       <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" placeholder="اسم المهمة" aria-label="اسم المهمة">
     </div>
     ${locked ? '' : `<div class="period-pick" role="group" aria-label="الفترة">${periodChips(periodOf(item.period))}</div>`}

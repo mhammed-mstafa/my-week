@@ -81,7 +81,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       : '';
     return `<article class="${cls('row', !item.track && 'notrack', open && 'open')}" data-id="${esc(item.id)}" style="${colour}">
         <div class="r-name">
-          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
+          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-list"></i></button>
           <h4>${esc(item.name)}</h4>
           ${rem.on ? `<button type="button" class="r-bell on" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ph-bell-ringing"></i></button>` : ''}
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
