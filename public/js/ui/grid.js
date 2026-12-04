@@ -178,7 +178,8 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     $('#head').innerHTML = headHtml(key, view.todayIdx);
     rowsEl.classList.remove('enter');
     if (adding && adding.week !== key) adding = null;
-    rowsEl.innerHTML = items.length || adding ? groupsHtml(items, view) : EMPTY_HTML;
+    // An empty notebook keeps its welcome text, with every period header (and its +) under it.
+    rowsEl.innerHTML = (items.length || adding ? '' : EMPTY_HTML) + groupsHtml(items, view);
     if (animate) {
       void rowsEl.offsetWidth; // restart the entrance animation
       rowsEl.classList.add('enter');
