@@ -31,3 +31,29 @@ test('dropIndex counts the rows above the pointer', () => {
   assert.equal(dropIndex([50, 150, 250], 999), 3);
   assert.equal(dropIndex([], 5), 0);
 });
+
+import { periodAtDrop, placeInPeriod } from '../../public/js/week.js';
+
+const row = (id, period) => ({ id, name: id, period });
+
+test('placeInPeriod puts a row at the end of its period, or where an empty period belongs', () => {
+  const l = [row('a', 'sobh'), row('b', 'sobh'), row('c', 'asr')];
+  const a = l[0];
+  a.period = 'asr';
+  assert.deepEqual(placeInPeriod(l, a).map(x => x.id), ['b', 'c', 'a']);
+  const d = row('d', 'maghrib');
+  assert.deepEqual(placeInPeriod(l, d).map(x => x.id), ['b', 'c', 'a', 'd']);
+  const e = row('e', 'dhuhr');
+  assert.deepEqual(placeInPeriod(l, e).map(x => x.id), ['b', 'e', 'c', 'a', 'd']);
+});
+
+test('periodAtDrop: a dragged row joins the period around it', () => {
+  const l = [row('a', 'sobh'), row('x', 'asr'), row('b', 'sobh'), row('c', 'asr')];
+  assert.equal(periodAtDrop(l, 1), 'sobh'); // between two sobh rows
+  const edge = [row('a', 'sobh'), row('x', 'sobh'), row('c', 'asr')];
+  assert.equal(periodAtDrop(edge, 1), 'sobh'); // keeps its own period at a boundary
+  const top = [row('x', 'asr'), row('a', 'sobh')];
+  assert.equal(periodAtDrop(top, 0), 'sobh'); // at the very top it adopts the row below
+  const end = [row('a', 'sobh'), row('x', 'asr')];
+  assert.equal(periodAtDrop(end, 1), 'sobh'); // only a row above: it adopts that period
+});

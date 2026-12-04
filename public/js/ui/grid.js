@@ -4,13 +4,16 @@ import { CHECK_LABELS, DAYS, DAYS_SHORT, DEFAULT_PERIOD, LIMITS, PERIODS } from 
 import { addDays, fromKey, prevKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { confetti } from './confetti.js';
-import { say } from './dialogs.js';
+import { ask, say } from './dialogs.js';
 import { editableItems, ensureWeek, itemsOf, weekOf } from '../store.js';
 import { bindCard, cardHtml } from './itemCard.js';
+import { toTime } from './pushSettings.js';
 import {
-  activeDays, checkState, newItem, checksOf, dayOn, doneIn, elapsedDays, ensureChecks, nextCheck, periodOf, startValue, todayIndexIn,
+  activeDays, checkState, dropIndex, newItem, checksOf, dayOn, doneIn, elapsedDays, ensureChecks, moveItem, nextCheck, periodAtDrop, periodOf,
+  placeInPeriod, startValue, todayIndexIn,
 } from '../week.js';
 
+const LIMIT_MSG = 'وصلت للحد الأقصى للمهام. احذف مهمة لإضافة غيرها.';
 const CELL_ICONS = '<i class="ph-bold ph-check ck"></i><i class="ph-bold ph-minus x"></i>';
 const EMPTY_HTML = `<div class="empty">
   <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
@@ -62,7 +65,7 @@ function notesHtml(start, end, open) {
     </label>`;
 }
 
-export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onItemsChanged }) {
+export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }) {
   const rowsEl = $('#rows');
   const openNotes = new Set(); // rows whose start/end fields are unfolded on small screens
 
@@ -72,11 +75,17 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     const period = periodOf(item.period);
     const colour = `--pc:var(--p-${period});--i:${index}`;
     const open = openNotes.has(item.id);
+    const rem = edit.pushUi.itemState(item.id);
     const notes = item.track
       ? notesHtml(startValue(week, prevWeek, item.id), (week && week.end[item.id]) || '', open)
       : '';
     return `<article class="${cls('row', !item.track && 'notrack', open && 'open')}" data-id="${esc(item.id)}" style="${colour}">
-        <div class="r-name"><h4>${esc(item.name)}</h4></div>
+        <div class="r-name">
+          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
+          <h4>${esc(item.name)}</h4>
+          ${rem.on ? `<label class="rem-chip"><i class="ph-bold ph-bell-ringing"></i><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}"></label>` : ''}
+          <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
+        </div>
         <div class="r-days">${checks.map((v, day) => cellHtml(item, day, v, todayIdx, elapsed)).join('')}</div>
         ${notes}
         <div class="r-count"><b>${doneIn(item, checks)}</b> / ${activeDays(item)}</div>
@@ -87,6 +96,11 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
   let adding = null;
   const draftOpenDays = new Set();
   const slotHtml = () => `<div class="add-slot">${cardHtml(adding.item, edit.pushUi.itemState(adding.item.id), draftOpenDays.has(adding.item.id), { add: true, locked: true })}</div>`;
+  // The same card, opened on an existing row to edit it. The edits live on a copy until "حفظ".
+  let editing = null; // { week, id, item }
+  let dragging = false;
+  const draftOf = () => (adding && adding.item) || (editing && editing.item) || null;
+  const editSlotHtml = () => `<div class="add-slot" style="--pc:var(--p-${periodOf(editing.item.period)})">${cardHtml(editing.item, edit.pushUi.itemState(editing.item.id), draftOpenDays.has(editing.item.id), { add: true, saveLabel: 'حفظ' })}</div>`;
   const colourOf = (period, i) => `--pc:var(--p-${period});--i:${i}`;
 
   // Rows grouped under a header per run of one period; a period with no rows still gets its header (and "+")
@@ -111,7 +125,7 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
         while (end + 1 < items.length && periodOf(items[end + 1].period) === period) end++;
         html += head(period, end + 1, i);
       }
-      html += rowHtml(item, i, view);
+      html += editing && editing.id === item.id ? editSlotHtml() : rowHtml(item, i, view);
     });
     emptiesBefore(null, items.length, items.length);
     return html;
@@ -119,14 +133,17 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
 
   function openAdd(button) {
     const list = itemsOf(store);
-    if (list.length >= LIMITS.MAX_ITEMS) return;
+    if (list.length >= LIMITS.MAX_ITEMS) return say(LIMIT_MSG);
     const at = +button.dataset.add, period = button.closest('.period').dataset.p;
     const same = adding && adding.at === at && adding.period === period;
     if (adding) cancelAdd(false);
+    if (editing) cancelEdit(false);
     if (same) return render(false);
     startAdd(period, at);
   }
   function startAdd(period, at) {
+    if (itemsOf(store).length >= LIMITS.MAX_ITEMS) return say(LIMIT_MSG);
+    if (editing) cancelEdit(false);
     edit.ensurePush();
     adding = { week: store.cur, period, at, item: newItem('', period) };
     render(false);
@@ -147,7 +164,7 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     const item = adding.item, name = item.name.trim();
     if (!name) { const input = rowsEl.querySelector('.add-slot input[type=text]'); input.focus(); return input.classList.add('bad'); }
     const list = editableItems(store, store.cur);
-    if (list.length >= LIMITS.MAX_ITEMS) return say('وصلت للحد الأقصى للمهام. احذف مهمة لإضافة غيرها.');
+    if (list.length >= LIMITS.MAX_ITEMS) return say(LIMIT_MSG);
     item.name = name;
     list.splice(Math.min(adding.at, list.length), 0, item);
     draftOpenDays.delete(item.id);
@@ -155,15 +172,102 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     sync.markItemsDirty(store.cur);
     onItemsChanged();
   }
-  const refreshSlot = () => { const slot = rowsEl.querySelector('.add-slot'); if (slot && adding) slot.outerHTML = slotHtml(); };
+  const refreshSlot = () => {
+    const slot = rowsEl.querySelector('.add-slot');
+    if (slot && adding) slot.outerHTML = slotHtml();
+    else if (slot && editing) slot.outerHTML = editSlotHtml();
+  };
+
+  // ---- editing a row in place ----
+  function startEdit(id) {
+    const item = itemsOf(store).find(x => x.id === id);
+    if (!item) return;
+    if (adding) cancelAdd(false);
+    if (editing) cancelEdit(false);
+    edit.ensurePush();
+    editing = { week: store.cur, id, item: structuredClone(item) };
+    render(false);
+    const name = rowsEl.querySelector('.add-slot input[type=text]');
+    name.focus();
+    name.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function cancelEdit(redraw = true) {
+    if (!editing) return;
+    draftOpenDays.delete(editing.id);
+    editing = null;
+    if (redraw) render(false);
+  }
+  function saveEdit() {
+    if (!editing) return;
+    const draft = editing.item, name = draft.name.trim();
+    if (!name) { const input = rowsEl.querySelector('.add-slot input[type=text]'); input.focus(); return input.classList.add('bad'); }
+    const list = editableItems(store, store.cur), item = list.find(x => x.id === editing.id);
+    if (!item) return cancelEdit();
+    const moved = periodOf(item.period) !== periodOf(draft.period);
+    Object.assign(item, { name, period: draft.period, days: draft.days, track: draft.track });
+    if (moved) placeInPeriod(list, item); // the row joins the end of its new period
+    draftOpenDays.delete(editing.id);
+    editing = null;
+    sync.markItemsDirty(store.cur);
+    onItemsChanged();
+  }
+  async function removeItem(id) {
+    if (!await ask('حذف هذه المهمة من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف المهمة', true)) return;
+    // Look it up again: the list may have changed while the question was open.
+    const list = editableItems(store, store.cur), at = list.findIndex(x => x.id === id);
+    if (at < 0) return;
+    list.splice(at, 1);
+    sync.markItemsDirty(store.cur);
+    onItemsChanged();
+  }
+  // The bell on a row: turns the reminder on (the time chip appears on the row) or off.
+  async function toggleReminder(id) {
+    const was = edit.pushUi.itemState(id).on;
+    await edit.pushUi.toggleItem(id);
+    if (edit.pushUi.itemState(id).on === was) await say('تعذّر ضبط التذكير. تأكد إن المتصفح سامح بالإشعارات للموقع.');
+  }
+
+  // ---- the row menu (⋮) ----
+  let menu = null; // { el, button }
+  function closeMenu() {
+    if (!menu) return;
+    menu.button.setAttribute('aria-expanded', 'false');
+    menu.el.remove();
+    menu = null;
+  }
+  function openMenu(button) {
+    const reopen = menu && menu.button === button;
+    closeMenu();
+    if (reopen) return;
+    const row = button.closest('.row'), id = row.dataset.id, on = edit.pushUi.itemState(id).on;
+    const el = document.createElement('div');
+    el.className = 'row-menu';
+    el.setAttribute('role', 'menu');
+    el.innerHTML = `<button type="button" role="menuitem" data-m="edit"><i class="ph ph-pencil-simple"></i><span>تعديل</span></button>
+      <button type="button" role="menuitem" data-m="remind"><i class="ph ${on ? 'ph-bell-slash' : 'ph-bell'}"></i><span>${on ? 'إلغاء التذكير' : 'تذكير'}</span></button>
+      <button type="button" role="menuitem" class="danger" data-m="del"><i class="ph ph-trash"></i><span>حذف</span></button>`;
+    row.appendChild(el);
+    el.style.top = `${button.offsetTop + button.offsetHeight + 4}px`;
+    button.setAttribute('aria-expanded', 'true');
+    menu = { el, button };
+    el.querySelector('button').focus();
+  }
+  document.addEventListener('click', e => { if (menu && !e.target.closest('.row-menu, [data-menu]')) closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu) { const b = menu.button; closeMenu(); b.focus(); } });
+
   bindCard(rowsEl, {
-    itemById: id => (adding && adding.item.id === id ? adding.item : null),
-    changed() { const input = rowsEl.querySelector('.add-slot input.bad'); if (input && adding.item.name.trim()) input.classList.remove('bad'); },
+    itemById: id => (draftOf() && draftOf().id === id ? draftOf() : null),
+    changed() {
+      const draft = draftOf(), card = rowsEl.querySelector('.add-slot .edit-row');
+      const input = rowsEl.querySelector('.add-slot input.bad');
+      if (input && draft && draft.name.trim()) input.classList.remove('bad');
+      if (card && draft) card.style.setProperty('--pc', `var(--p-${periodOf(draft.period)})`);
+    },
     rerender: refreshSlot,
     afterBell: refreshSlot,
     openDays: draftOpenDays,
     pushUi: edit.pushUi,
-    onAction: action => (action === 'save' ? saveAdd() : cancelAdd()),
+    onAction: action => (action === 'save' ? (editing ? saveEdit() : saveAdd()) : (editing ? cancelEdit() : cancelAdd())),
   });
 
   function render(animate) {
@@ -178,6 +282,9 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     $('#head').innerHTML = headHtml(key, view.todayIdx);
     rowsEl.classList.remove('enter');
     if (adding && adding.week !== key) adding = null;
+    if (editing && (editing.week !== key || !items.some(x => x.id === editing.id))) editing = null;
+    edit.ensurePush();
+    menu = null;
     // An empty notebook keeps its welcome text, with every period header (and its +) under it.
     rowsEl.innerHTML = (items.length || adding ? '' : EMPTY_HTML) + groupsHtml(items, view);
     if (animate) {
@@ -227,6 +334,16 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     if (e.target.closest('#emptyAdd')) return startAdd(DEFAULT_PERIOD, 0);
     const add = e.target.closest('[data-add]');
     if (add) return openAdd(add);
+    const dots = e.target.closest('[data-menu]');
+    if (dots) return openMenu(dots);
+    const choice = e.target.closest('[data-m]');
+    if (choice) {
+      const id = choice.closest('.row').dataset.id, which = choice.dataset.m;
+      closeMenu();
+      if (which === 'edit') return startEdit(id);
+      if (which === 'remind') return toggleReminder(id);
+      return removeItem(id);
+    }
     const toggle = e.target.closest('.note-tg');
     if (toggle) return toggleNotes(toggle);
     const button = e.target.closest('button.cb');
@@ -234,13 +351,75 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
   });
   // Enter saves the inline card, Escape cancels it.
   rowsEl.addEventListener('keydown', e => {
-    if (!adding || !e.target.closest('.add-slot')) return;
-    if (e.key === 'Enter' && e.target.matches('input[type=text]')) { e.preventDefault(); saveAdd(); }
-    else if (e.key === 'Escape') { e.stopPropagation(); cancelAdd(); }
+    if (!(adding || editing) || !e.target.closest('.add-slot')) return;
+    if (e.key === 'Enter' && e.target.matches('input[type=text]')) { e.preventDefault(); if (editing) saveEdit(); else saveAdd(); }
+    else if (e.key === 'Escape') { e.stopPropagation(); if (editing) cancelEdit(); else cancelAdd(); }
+  });
+  rowsEl.addEventListener('change', e => {
+    const tm = e.target.closest('[data-rrtime]');
+    if (tm) edit.pushUi.setItemTime(tm.closest('.row').dataset.id, tm.value);
   });
   rowsEl.addEventListener('input', e => {
     const input = e.target.closest('input[data-f]');
     if (input) editNote(input);
+  });
+
+  // ---- drag a row by its handle ----
+  // The row follows the finger, a gold line shows where it lands, and the page scrolls when the finger nears an edge.
+  // Dropping among another period's rows moves it into that period.
+  rowsEl.addEventListener('pointerdown', e => {
+    const grip = e.target.closest('[data-grip]');
+    if (!grip || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    if (adding || editing) return; // a card is open: the rows and the list would no longer line up
+    closeMenu();
+    const row = grip.closest('.row'), id = row.dataset.id;
+    const list = editableItems(store, store.cur), from = list.findIndex(x => x.id === id);
+    if (from < 0) return;
+    const line = document.createElement('div');
+    line.className = 'drop-line';
+    let y = e.clientY, startY = e.clientY, startScroll = window.scrollY, to = from, raf = 0;
+    const others = () => [...rowsEl.querySelectorAll('.row')].filter(r => r !== row);
+    grip.setPointerCapture(e.pointerId);
+    row.classList.add('lifted');
+    document.body.classList.add('dragging');
+    dragging = true;
+    function place() {
+      const rows = others();
+      to = dropIndex(rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), y);
+      if (to >= rows.length) { if (rows.length) rows[rows.length - 1].after(line); } else rows[to].before(line);
+      row.style.transform = `translateY(${y - startY + (window.scrollY - startScroll)}px) scale(1.02)`;
+    }
+    function tick() {
+      const edge = 90, h = window.innerHeight;
+      const v = y < edge ? -(edge - y) / 4 : y > h - edge ? (y - (h - edge)) / 4 : 0;
+      if (v) { window.scrollBy(0, Math.max(-18, Math.min(18, v))); place(); }
+      raf = requestAnimationFrame(tick);
+    }
+    const move = ev => { y = ev.clientY; place(); };
+    const finish = commit => {
+      cancelAnimationFrame(raf);
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', cancel);
+      document.body.classList.remove('dragging');
+      dragging = false;
+      line.remove();
+      row.classList.remove('lifted');
+      row.style.transform = '';
+      if (!commit) return;
+      const item = list[from];
+      if (moveItem(list, from, to)) item.period = periodAtDrop(list, list.indexOf(item));
+      else return;
+      sync.markItemsDirty(store.cur);
+      onItemsChanged();
+    };
+    const up = () => finish(true), cancel = () => finish(false);
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', cancel);
+    place();
+    tick();
   });
 
   function clear() {
@@ -248,7 +427,12 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     rowsEl.innerHTML = '';
     openNotes.clear();
     adding = null;
+    editing = null;
+    closeMenu();
   }
 
-  return { render, clear };
+  // True while a card is open or a row is being dragged: a background refresh must not swap the rows under it.
+  const isBusy = () => !!(adding || editing || dragging);
+
+  return { render, clear, isBusy };
 }

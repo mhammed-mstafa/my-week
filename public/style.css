@@ -277,13 +277,35 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 
 .row {
   --pc: var(--p-sobh);
-  display: grid; grid-template-areas: "name count" "days days" "note note" "start end"; grid-template-columns: 1fr 1fr;
+  display: grid; grid-template-areas: "name name name count" "days days days days" "note note note note" "start start end end"; grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center; padding: var(--space-sm) 0 var(--space-xs); border-bottom: 1px solid var(--rule);
 }
-.row.notrack { grid-template-areas: "name count" "days days"; }
+.row.notrack { grid-template-areas: "name name name count" "days days days days"; }
 .enter .row, .enter .period { animation: rise .4s var(--ease-out) both; animation-delay: calc(var(--i) * 30ms); }
-.r-name { grid-area: name; min-width: 0; }
-.r-name h4 { overflow-wrap: anywhere; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.r-name { grid-area: name; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }
+.r-name h4 { flex: 1 1 5em; min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.r-name .grip { flex: none; height: 40px; width: 26px; margin-inline-start: -6px; font-size: 20px; }
+.r-name .rem-chip { flex: none; height: 30px; gap: 4px; padding: 0 8px 0 4px; }
+.r-name .rem-chip i { color: var(--moon); font-size: 15px; }
+.r-name .rem-chip .rem-time { height: 26px; width: 6.4em; field-sizing: content; padding: 0; font-size: 13px; }
+.r-menu { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-size: 20px; }
+.r-menu[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
+.r-menu::before { content: ""; position: absolute; }
+.row { position: relative; }
+.row-menu {
+  position: absolute; z-index: 20; left: 8px; min-width: 190px; padding: 4px; border-radius: var(--r);
+  border: 1px solid var(--rule); background: oklch(.22 .03 268); box-shadow: 0 18px 34px rgba(0, 0, 0, .55);
+}
+.row-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: 16px; text-align: start; }
+.row-menu button + button { border-top: 1px solid var(--rule); border-radius: 0; }
+.row-menu button i { font-size: 20px; color: var(--moon); }
+.row-menu button.danger, .row-menu button.danger i { color: var(--danger); }
+.row-menu button:hover, .row-menu button:focus-visible { background: var(--wash); }
+.row.lifted { z-index: 5; background: oklch(.27 .03 268); border-radius: var(--r-sm); box-shadow: 0 18px 34px rgba(0, 0, 0, .55); transition: none; pointer-events: none; transform-origin: center top; }
+.row.lifted > :not(.r-name) { display: none; }
+.row.lifted .r-menu, .row.lifted .rem-chip { display: none; }
+.row.lifted .grip { color: var(--moon); opacity: 1; }
+#rows .drop-line { margin: 2px 0; }
 .r-count { grid-area: count; justify-self: end; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .r-count b { font-size: 16px; color: var(--ink); font-weight: 700; }
 .r-days { grid-area: days; margin-top: 2px; }
@@ -521,7 +543,7 @@ body.booting .boot { display: flex; justify-content: center; }
   .sum-body p { font-size: 14px; }
   .board { margin-top: var(--space-xl); }
   .days-head, .row {
-    grid-template-columns: minmax(190px, 1.15fr) 340px minmax(110px, 1fr) minmax(110px, 1fr) 54px;
+    grid-template-columns: minmax(300px, 1.3fr) 340px minmax(110px, 1fr) minmax(110px, 1fr) 54px;
     column-gap: var(--space-lg);
   }
   .days-head { display: grid; grid-template-areas: "name days start end count"; align-items: end; padding-inline: var(--space-sm); }
@@ -541,6 +563,7 @@ body.booting .boot { display: flex; justify-content: center; }
   .fld span { display: none; }
   .fld input { height: 40px; }
   .period { padding-inline: var(--space-sm); }
+  .r-name { flex-wrap: nowrap; }
   .rhythm { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); column-gap: var(--space-2xl); }
   .rhythm h3 { grid-column: 1 / -1; }
   .rhythm:has(.stats:empty) .bars { grid-column: 1 / -1; }

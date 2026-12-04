@@ -101,7 +101,7 @@
         <span class="saved" id="saved" aria-hidden="true"><i class="dot"></i> <span>تم الحفظ</span></span>
         <span class="sr-only" id="savedNote" role="status"></span>
         <button class="icon-btn" id="shareBtn" aria-label="مشاركة الأسبوع كصورة" hidden><i class="ph ph-share-network"></i></button>
-        <button class="icon-btn" id="editBtn" aria-label="تعديل المهام والبيانات"><i class="ph ph-gear-six"></i></button>
+        <button class="icon-btn" id="editBtn" aria-label="إعدادات الدفتر"><i class="ph ph-gear-six"></i></button>
       </div>
     </div>
     <div class="weekbar">
@@ -170,7 +170,7 @@
 <!-- Edit dialog -->
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <div class="dlg-head">
-    <h2 id="dlgTitle">تعديل الدفتر</h2>
+    <h2 id="dlgTitle">إعدادات الدفتر</h2>
     <button class="icon-btn" id="dlgClose" aria-label="إغلاق"><i class="ph-bold ph-x"></i></button>
   </div>
   <div class="dlg-body">
@@ -182,11 +182,6 @@
     <a class="btn" id="adminLink" href="admin.html" hidden><i class="ph ph-shield-check"></i> لوحة تحكم الأدمن</a>
     <h4>الصوت</h4>
     <label class="share-opt"><input type="checkbox" id="soundToggle" checked> المؤثرات الصوتية</label>
-    <h4>المهام (تظهر كصفوف في الشبكة)</h4>
-    <p class="hint scope" id="scopeNote"></p>
-    <div id="editList"></div>
-    <button class="btn" id="addItem"><i class="ph-bold ph-plus"></i> إضافة مهمة</button>
-    <p class="hint" id="addHint" hidden>وصلت للحد الأقصى (١٠٠ مهمة). احذف مهمة لإضافة غيرها.</p>
     <div class="act-group">
       <div class="act-label">الإدارة</div>
       <div class="act-card">
@@ -223,7 +218,7 @@
       <p class="hint" id="pushNote">التذكيرات بتوصل حتى لو الصفحة مقفولة (إشعارات المتصفح).</p>
       <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushDailyOn"> تذكير يومي</label><input type="time" id="pushDailyTime" step="900" value="21:00" aria-label="وقت التذكير اليومي"></div>
       <div class="push-row"><label class="share-opt"><input type="checkbox" id="pushWeeklyOn"> ملخص الأسبوع (كل جمعة)</label><input type="time" id="pushWeeklyTime" step="900" value="20:00" aria-label="وقت ملخص الأسبوع"></div>
-      <p class="hint">تذكير كل مهمة لوحدها بتظبطه من الجرس جنب المهمة في قائمة المهام.</p>
+      <p class="hint">تذكير كل مهمة لوحدها بتظبطه من قائمة ⋮ على المهمة نفسها في الشبكة.</p>
       <div class="btn-row"><button class="btn" id="pushTest"><i class="ph ph-bell-ringing"></i> إشعار تجريبي</button></div>
     </div>
   </div>

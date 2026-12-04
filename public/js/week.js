@@ -134,3 +134,25 @@ export function moveItem(list, from, to) {
 }
 // Where a dragged row would land: the number of other rows whose vertical midpoint lies above `y`.
 export const dropIndex = (mids, y) => mids.filter(m => m < y).length;
+
+// Rows sit under one header per run of a period. This puts `item` at the end of its period's rows;
+// a period with no rows yet goes before the first row of a later period, or last.
+export function placeInPeriod(list, item) {
+  const from = list.indexOf(item);
+  if (from >= 0) list.splice(from, 1);
+  const order = Object.keys(PERIODS), rank = it => order.indexOf(periodOf(it.period)), mine = rank(item);
+  let at = -1;
+  list.forEach((it, i) => { if (rank(it) === mine) at = i + 1; });
+  if (at < 0) { at = list.findIndex(it => rank(it) > mine); if (at < 0) at = list.length; }
+  list.splice(at, 0, item);
+  return list;
+}
+
+// The period a dragged row joins at `index`: its neighbours' period when they agree, otherwise the one it had if
+// that is one of them, otherwise the row above (or below, at the very top).
+export function periodAtDrop(list, index) {
+  const item = list[index], above = list[index - 1], below = list[index + 1];
+  const own = periodOf(item.period), a = above && periodOf(above.period), b = below && periodOf(below.period);
+  if (a && b) return a === b ? a : (own === a || own === b ? own : a);
+  return a || b || own;
+}
