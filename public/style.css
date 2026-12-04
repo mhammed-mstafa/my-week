@@ -819,3 +819,10 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .add-card .acts { grid-column: 1 / -1; display: flex; gap: var(--space-sm); }
 .add-card .acts .btn { height: 48px; }
 .add-card .acts .btn.primary { flex: 1; }
+
+/* A period with no items is a quiet header: smaller and dimmer, still tappable and still in its colour. */
+.period.quiet { font-size: 14px; margin-top: var(--space-md); }
+.period.quiet > :not(.p-add) { opacity: .72; }
+.period.quiet::after { opacity: .6; }
+.period.quiet .p-add { width: 28px; height: 28px; font-size: 14px; opacity: .78; border-color: color-mix(in srgb, var(--pc) 45%, transparent); }
+.period.quiet .p-add::before { inset: -8px; }

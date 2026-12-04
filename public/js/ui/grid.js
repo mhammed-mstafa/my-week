@@ -25,7 +25,7 @@ const notesPreview = (start, end) => {
 };
 
 // A period header with its "+" (opens the inline add card under it). `at` is where in the rows a new item lands.
-const periodHead = (period, colour, at, adding) => `<h3 class="period" style="${colour}" data-p="${period}">${PERIODS[period]}
+const periodHead = (period, colour, at, adding, quiet) => `<h3 class="period${quiet && !adding ? ' quiet' : ''}" style="${colour}" data-p="${period}">${PERIODS[period]}
   <button type="button" class="p-add${adding ? ' on' : ''}" data-add="${at}" aria-expanded="${adding}" aria-label="${adding ? 'إلغاء الإضافة' : `أضف بندًا في ${PERIODS[period]}`}"><i class="ph-bold ${adding ? 'ph-x' : 'ph-plus'}"></i></button></h3>`;
 
 function headHtml(weekKey, todayIdx) {
@@ -95,13 +95,13 @@ export function createGrid({ store, sync, summary, sound, edit, onAddFirst, onIt
     const order = Object.keys(PERIODS), present = new Set(items.map(it => periodOf(it.period)));
     const shown = new Set();
     let html = '';
-    const head = (period, at, i) => {
+    const head = (period, at, i, quiet = false) => {
       const open = !!adding && adding.period === period && adding.at === at;
-      return periodHead(period, colourOf(period, i), at, open) + (open ? slotHtml() : '');
+      return periodHead(period, colourOf(period, i), at, open, quiet) + (open ? slotHtml() : '');
     };
     const emptiesBefore = (period, at, i) => {
       const limit = period ? order.indexOf(period) : order.length;
-      order.forEach((p, k) => { if (k < limit && !present.has(p) && !shown.has(p)) { shown.add(p); html += head(p, at, i); } });
+      order.forEach((p, k) => { if (k < limit && !present.has(p) && !shown.has(p)) { shown.add(p); html += head(p, at, i, true); } });
     };
     items.forEach((item, i) => {
       const period = periodOf(item.period);
