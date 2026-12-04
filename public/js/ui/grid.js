@@ -83,8 +83,9 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
         <div class="r-name">
           <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
           <h4>${esc(item.name)}</h4>
-          ${rem.on ? `<label class="rem-chip"><i class="ph-bold ph-bell-ringing"></i><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}"></label>` : ''}
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
+          ${rem.on ? `<label class="rem-chip"><i class="ph-bold ph-bell-ringing"></i><input type="time" class="rem-time" data-rrtime step="900" value="${toTime(rem)}" aria-label="وقت تذكير ${esc(item.name)}"></label>` : ''}
+          <div class="r-count m"><b>${doneIn(item, checks)}</b> / ${activeDays(item)}</div>
         </div>
         <div class="r-days">${checks.map((v, day) => cellHtml(item, day, v, todayIdx, elapsed)).join('')}</div>
         ${notes}
@@ -248,6 +249,8 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       <button type="button" role="menuitem" class="danger" data-m="del"><i class="ph ph-trash"></i><span>حذف</span></button>`;
     row.appendChild(el);
     el.style.top = `${button.offsetTop + button.offsetHeight + 4}px`;
+    // Under its button, kept inside the row.
+    el.style.left = `${Math.max(0, Math.min(button.offsetLeft, row.clientWidth - el.offsetWidth))}px`;
     button.setAttribute('aria-expanded', 'true');
     menu = { el, button };
     el.querySelector('button').focus();
@@ -310,7 +313,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     sync.markDirty(store.cur, 'checks', id);
     button.className = 'cb s' + checks[day];
     button.setAttribute('aria-label', cellLabel(item, day, checks[day]));
-    row.querySelector('.r-count b').textContent = doneIn(item, checks);
+    row.querySelectorAll('.r-count b').forEach(b => { b.textContent = doneIn(item, checks); });
     const after = summary.update();
     // Emptying a cell is silent. The full-moon fanfare replaces the tick, and only fires when the week reaches 100% now.
     if (after.percent === 100 && before < 100 && after.total > 0) {
