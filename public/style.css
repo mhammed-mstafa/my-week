@@ -308,7 +308,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .row.lifted > :not(.r-name) { display: none; }
 .row.lifted .r-menu, .row.lifted .r-bell { display: none; }
 .row.lifted .grip { color: var(--moon); opacity: 1; }
-#rows .drop-line { margin: 2px 0; }
+#rows .drop-line { margin: 2px 0; z-index: 6; }
 .r-count { grid-area: count; justify-self: end; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .row > .r-count { display: none; }
 .r-name .r-count { flex: none; margin-inline-end: 2px; }
@@ -859,3 +859,6 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .period.quiet::after { opacity: .6; }
 .period.quiet .p-add { width: 28px; height: 28px; font-size: 14px; opacity: .78; border-color: color-mix(in srgb, var(--pc) 45%, transparent); }
 .period.quiet .p-add::before { inset: -8px; }
+/* An empty period has no row to aim at, so while a row is being dragged its header is the landing place. */
+.period.drop-target { outline: 2px dashed color-mix(in srgb, var(--pc) 75%, transparent); outline-offset: 5px; border-radius: 8px; }
+.period.drop-target > :not(.p-add) { opacity: 1; }

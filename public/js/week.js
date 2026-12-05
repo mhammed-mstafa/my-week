@@ -132,8 +132,27 @@ export function moveItem(list, from, to) {
   list.splice(end, 0, list.splice(from, 1)[0]);
   return list;
 }
-// Where a dragged row would land: the number of other rows whose vertical midpoint lies above `y`.
-export const dropIndex = (mids, y) => mids.filter(m => m < y).length;
+// Every place a dragged row can land, top to bottom: the start of each period group, before each of its rows, and
+// the end of the group. `groups` is the grid as it stands on screen: [{ period, top, rows: [midY...], bottom }],
+// where `top` is the group's header and `bottom` its last row (or the header itself when the group has no rows).
+// A group with no rows still gets a start and an end, so an empty period is a target like any other.
+export function dropAnchors(groups) {
+  const out = [];
+  let seen = 0;
+  groups.forEach((g, group) => {
+    out.push({ y: g.top, to: seen, period: g.period, group, row: -1 });
+    g.rows.forEach((mid, row) => { out.push({ y: mid, to: seen, period: g.period, group, row }); seen++; });
+    out.push({ y: g.bottom, to: seen, period: g.period, group, row: -1, end: true });
+  });
+  return out;
+}
+
+// Where a finger at `y` puts the row: the nearest anchor, and on a tie the later one, so a group's own start wins
+// over the end of the group above it. Every `y` has an answer, so the insertion line is never missing.
+export function dropTarget(groups, y) {
+  const anchors = dropAnchors(groups);
+  return anchors.reduce((best, a) => (Math.abs(a.y - y) <= Math.abs(best.y - y) ? a : best), anchors[0]);
+}
 
 // Rows sit under one header per run of a period. This puts `item` at the end of its period's rows;
 // a period with no rows yet goes before the first row of a later period, or last.
@@ -148,11 +167,3 @@ export function placeInPeriod(list, item) {
   return list;
 }
 
-// The period a dragged row joins at `index`: its neighbours' period when they agree, otherwise the one it had if
-// that is one of them, otherwise the row above (or below, at the very top).
-export function periodAtDrop(list, index) {
-  const item = list[index], above = list[index - 1], below = list[index + 1];
-  const own = periodOf(item.period), a = above && periodOf(above.period), b = below && periodOf(below.period);
-  if (a && b) return a === b ? a : (own === a || own === b ? own : a);
-  return a || b || own;
-}

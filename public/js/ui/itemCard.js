@@ -30,7 +30,7 @@ const sumHtml = item => {
 export const cardHtml = (item, rem, daysOpen, { add = false, locked = false, saveLabel = 'إضافة المهمة' } = {}) => `
   <div class="${add ? 'edit-row add-card' : 'edit-row'}" data-id="${esc(item.id)}" ${add ? `style="--pc:var(--p-${periodOf(item.period)})"` : ''}>
     <div class="l1">
-      ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-list"></i></button>'}
+      ${add ? '' : '<button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>'}
       <input type="text" data-k="name" maxlength="${LIMITS.MAX_NAME}" value="${esc(item.name)}" placeholder="اسم المهمة" aria-label="اسم المهمة">
     </div>
     ${locked ? '' : `<div class="period-pick" role="group" aria-label="الفترة">${periodChips(periodOf(item.period))}</div>`}

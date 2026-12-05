@@ -9,7 +9,7 @@ import { editableItems, ensureWeek, itemsOf, weekOf } from '../store.js';
 import { bindCard, cardHtml } from './itemCard.js';
 import { toTime } from './pushSettings.js';
 import {
-  activeDays, checkState, dropIndex, newItem, checksOf, dayOn, doneIn, elapsedDays, ensureChecks, moveItem, nextCheck, periodAtDrop, periodOf,
+  activeDays, checkState, dropTarget, newItem, checksOf, dayOn, doneIn, elapsedDays, ensureChecks, moveItem, nextCheck, periodOf,
   placeInPeriod, startValue, todayIndexIn,
 } from '../week.js';
 
@@ -81,7 +81,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       : '';
     return `<article class="${cls('row', !item.track && 'notrack', open && 'open')}" data-id="${esc(item.id)}" style="${colour}">
         <div class="r-name">
-          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-list"></i></button>
+          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
           <h4>${esc(item.name)}</h4>
           ${rem.on ? `<button type="button" class="r-bell on" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ph-bell-ringing"></i></button>` : ''}
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
@@ -420,16 +420,47 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     if (from < 0) return;
     const line = document.createElement('div');
     line.className = 'drop-line';
-    let y = e.clientY, startY = e.clientY, startScroll = window.scrollY, to = from, raf = 0;
-    const others = () => [...rowsEl.querySelectorAll('.row')].filter(r => r !== row);
+    let y = e.clientY, startY = e.clientY, startScroll = window.scrollY, to = from, forced = null, raf = 0;
+    // The grid as it stands on screen, group by group: every period header, the midpoints of its rows, and the end of
+    // the group. An empty period has only its header, and that is a target like any other.
+    const layout = () => {
+      const groups = [], heads = [], rowsOf = [];
+      let cur = null;
+      for (const el of rowsEl.children) {
+        if (el === row || el === line) continue;
+        if (el.classList.contains('period')) {
+          const b = el.getBoundingClientRect();
+          cur = { period: el.dataset.p, top: b.top, rows: [], bottom: b.bottom };
+          groups.push(cur); heads.push(el); rowsOf.push([]);
+        } else if (el.classList.contains('row') && cur) {
+          const b = el.getBoundingClientRect();
+          cur.rows.push(b.top + b.height / 2);
+          cur.bottom = b.bottom;
+          rowsOf[rowsOf.length - 1].push(el);
+        }
+      }
+      return { groups, heads, rowsOf };
+    };
     grip.setPointerCapture(e.pointerId);
     row.classList.add('lifted');
     document.body.classList.add('dragging');
     dragging = true;
+    // Put the insertion line where the row would land, and light up the header of a group that has no rows of its
+    // own: there the header is the target, so it has to say so.
+    function mark({ groups, heads, rowsOf }, hit) {
+      rowsEl.querySelectorAll('.period.drop-target').forEach(h => h.classList.remove('drop-target'));
+      if (hit.row >= 0) return rowsOf[hit.group][hit.row].before(line);
+      if (!hit.end) { heads[hit.group].after(line); heads[hit.group].classList.add('drop-target'); return; }
+      if (heads[hit.group + 1]) heads[hit.group + 1].before(line); else rowsEl.append(line);
+      if (!groups[hit.group].rows.length) heads[hit.group].classList.add('drop-target');
+    }
     function place() {
-      const rows = others();
-      to = dropIndex(rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), y);
-      if (to >= rows.length) { if (rows.length) rows[rows.length - 1].after(line); } else rows[to].before(line);
+      const view = layout();
+      if (!view.groups.length) { line.remove(); return; }
+      const hit = dropTarget(view.groups, y);
+      to = hit.to;
+      forced = hit.period;
+      mark(view, hit);
       row.style.transform = `translateY(${y - startY + (window.scrollY - startScroll)}px) scale(1.02)`;
     }
     function tick() {
@@ -447,12 +478,14 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       document.body.classList.remove('dragging');
       dragging = false;
       line.remove();
+      rowsEl.querySelectorAll('.period.drop-target').forEach(h => h.classList.remove('drop-target'));
       row.classList.remove('lifted');
       row.style.transform = '';
-      if (!commit) return;
+      if (!commit || !forced) return;
+      // The anchor already names the period: it is the group whose header or row the line is drawn at.
       const item = list[from];
-      if (moveItem(list, from, to)) item.period = periodAtDrop(list, list.indexOf(item));
-      else return;
+      if (!moveItem(list, from, to) && forced === item.period) return;
+      item.period = forced;
       sync.markItemsDirty(store.cur);
       onItemsChanged();
     };
