@@ -197,3 +197,54 @@ test('stylesheets use colour tokens only: no literal colour outside the two toke
   for (const f of ['public/admin.css', 'public/offline.css', 'web/src/v2.css', 'web/src/admin.css']) scan(f, strip(readFileSync(new URL('../../' + f, import.meta.url), 'utf8')));
   assert.deepEqual(bad, []);
 });
+
+// ---------- share images follow the mode ----------
+import { SHARE } from '../../public/js/config.js';
+globalThis.Path2D ??= class {}; // the drawing modules build a path at load time
+const { drawShare } = await import('../../public/js/ui/shareCanvas.js');
+const { drawShareDay } = await import('../../public/js/ui/shareDayCanvas.js');
+import { buildShareModel } from '../../public/js/share.js';
+import { buildDayModel } from '../../public/js/shareDay.js';
+import { emptyWeek, newItem } from '../../public/js/week.js';
+
+test('share palettes: each mode repeats its css tokens exactly', () => {
+  const pairs = { bg: '--bg', rule: '--rule', ruleStrong: '--rule-strong', ink: '--ink', ink2: '--ink-2', moon: '--moon', moonInk: '--moon-ink', moonDark: '--moon-dark', mare: '--moon-mare', miss: '--miss', moonText: '--moon-text', onAccent: '--on-accent' };
+  for (const [mode, t] of Object.entries(MODES)) {
+    const p = SHARE.PALETTES[mode];
+    for (const [key, token] of Object.entries(pairs)) assert.equal(p[key], t[token].replace(/^var\((--[\w-]+)\)$/, (_, n) => t[n]), `${mode}.${key} vs ${token}`);
+    PERIODS.forEach(tok => assert.equal(p.periods[tok.slice(4)], t[tok], `${mode} period ${tok}`));
+    assert.equal(p.moonTint, p.moon.replace(')', ' / .09)'));
+    assert.equal(p.missFill, p.miss.replace(')', ' / .16)'));
+  }
+});
+
+// A canvas stand-in that records every colour painted.
+function fakeCanvas() {
+  const painted = new Set();
+  const ctx = new Proxy({}, {
+    get: (t, k) => (k in t ? t[k] : k === 'measureText' ? s => ({ width: String(s).length * 10 }) : k === 'createLinearGradient' ? () => ({ addColorStop: (_, c) => painted.add(c) }) : () => {}),
+    set: (t, k, v) => { if (k === 'fillStyle' || k === 'strokeStyle') painted.add(v); t[k] = v; return true; },
+  });
+  return { canvas: { width: 0, height: 0, getContext: () => ctx }, painted };
+}
+const NOW = new Date(2026, 10, 4);
+const list = ['sobh', 'dhuhr', 'asr', 'maghrib', 'isha'].map((period, i) => ({ ...newItem('بند ' + i, period, true), id: 'i' + i }));
+const weekModel = () => buildShareModel({ items: list, week: emptyWeek(), prevWeek: null, weekKey: '2026-10-31', userName: 'محمد', now: NOW });
+const dayModel = () => { const w = emptyWeek(); w.day.d3 = { t: 'sessions', n: 'ملاحظة', l: [{ s: '09:00', e: '10:00', x: 'عمل' }], w: [{ k: 's', m: 25, d: 1 }, { k: 'b', m: 5, d: 0 }] }; return buildDayModel({ items: list, week: w, weekKey: '2026-11-28', index: 3, userName: 'محمد' }); };
+
+for (const mode of ['dark', 'light']) {
+  const other = mode === 'dark' ? 'light' : 'dark';
+  for (const [name, draw] of [['week', (c, m) => drawShare(c, weekModel(), 'portrait', true, m)], ['day', (c, m) => drawShareDay(c, dayModel(), 'portrait', ['items', 'sessions', 'log', 'notes'], m)]]) {
+    test(`share image (${name}) in ${mode}: paints with the ${mode} palette only`, () => {
+      const { canvas, painted } = fakeCanvas();
+      draw(canvas, mode);
+      const mine = SHARE.PALETTES[mode];
+      assert.ok(painted.has(mine.bg), 'background');
+      assert.ok(painted.has(mine.ink) || painted.has(mine.ink2), 'text colours');
+      const periods = Object.values(mine.periods).filter(c => painted.has(c));
+      assert.ok(name === 'week' ? periods.length === 5 : periods.length >= 1, 'period colours painted: ' + periods.length);
+      assert.ok(!painted.has(SHARE.PALETTES[other].bg), `no ${other} background`);
+      assert.ok(!painted.has(SHARE.PALETTES[other].ink), `no ${other} ink`);
+    });
+  }
+}

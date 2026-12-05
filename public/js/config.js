@@ -57,7 +57,7 @@ export const TIMING = {
   DOWNLOAD_REVOKE_MS: 1000,
 };
 
-// The week-as-an-image feature. Colours mirror the :root tokens in style.css (a canvas can't read var()).
+// The week-as-an-image feature.
 export const SHARE = {
   WIDTH: 1080,
   SIZES: { portrait: 1350, story: 1920 },
@@ -85,22 +85,48 @@ export const SHARE = {
       noteSize: 32, noteLine: 58, notePad: 22, minNoteLines: 2,
     },
   },
-  COLORS: {
-    bg: '#0f1320',
-    rule: 'oklch(.88 .03 265 / .14)',
-    ruleStrong: 'oklch(.88 .03 265 / .3)',
-    ink: 'oklch(.95 .015 90)',
-    ink2: 'oklch(.78 .025 265)',
-    moon: 'oklch(.89 .085 88)',
-    moonInk: 'oklch(.2 .03 268)',
-    moonDark: 'oklch(.27 .03 268)',
-    mare: 'oklch(.8 .08 85)',
-    moonTint: 'oklch(.89 .085 88 / .09)',
-    miss: 'oklch(.72 .02 265)',
-    missFill: 'oklch(.72 .02 265 / .16)',
-    periods: {
-      sobh: 'oklch(.79 .09 235)', dhuhr: 'oklch(.87 .13 100)', asr: 'oklch(.78 .13 65)',
-      maghrib: 'oklch(.73 .13 30)', isha: 'oklch(.72 .1 285)',
+  // One palette per mode, drawn from the app's current mode when the picture is made. A canvas can't read var(), so
+  // these repeat the tokens in style.css; test/client/theme.test.mjs fails if they drift apart.
+  PALETTES: {
+    dark: {
+      bg: '#0f1320',
+      rule: 'oklch(.88 .03 265 / .14)',
+      ruleStrong: 'oklch(.88 .03 265 / .3)',
+      ink: 'oklch(.95 .015 90)',
+      ink2: 'oklch(.78 .025 265)',
+      moon: 'oklch(.89 .085 88)',
+      moonText: 'oklch(.89 .085 88)',
+      moonInk: 'oklch(.2 .03 268)',
+      onAccent: 'oklch(.2 .03 268)',
+      moonDark: 'oklch(.27 .03 268)',
+      mare: 'oklch(.8 .08 85)',
+      moonTint: 'oklch(.89 .085 88 / .09)',
+      miss: 'oklch(.72 .02 265)',
+      missFill: 'oklch(.72 .02 265 / .16)',
+      periods: {
+        sobh: 'oklch(.79 .09 235)', dhuhr: 'oklch(.87 .13 100)', asr: 'oklch(.78 .13 65)',
+        maghrib: 'oklch(.73 .13 30)', isha: 'oklch(.72 .1 285)',
+      },
+    },
+    light: {
+      bg: 'oklch(.935 .03 235)',
+      rule: 'oklch(.3 .05 250 / .14)',
+      ruleStrong: 'oklch(.3 .05 250 / .3)',
+      ink: 'oklch(.24 .04 258)',
+      ink2: 'oklch(.43 .04 258)',
+      moon: 'oklch(.84 .12 85)',
+      moonText: 'oklch(.5 .1 80)',
+      moonInk: 'oklch(.2 .03 268)',
+      onAccent: 'oklch(.99 .005 235)',
+      moonDark: 'oklch(.8 .035 250)',
+      mare: 'oklch(.8 .08 85)',
+      moonTint: 'oklch(.84 .12 85 / .09)',
+      miss: 'oklch(.52 .03 265)',
+      missFill: 'oklch(.52 .03 265 / .16)',
+      periods: {
+        sobh: 'oklch(.5 .12 235)', dhuhr: 'oklch(.5 .11 95)', asr: 'oklch(.52 .14 60)',
+        maghrib: 'oklch(.52 .16 30)', isha: 'oklch(.5 .13 285)',
+      },
     },
   },
 };

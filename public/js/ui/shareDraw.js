@@ -4,7 +4,13 @@
 import { DAYS_IN_WEEK, SHARE } from '../config.js';
 import { MOON_RADIUS, moonPath } from '../moon.js';
 
-export const C = SHARE.COLORS, L = SHARE.LAYOUT, W = SHARE.WIDTH, M = L.margin;
+export const L = SHARE.LAYOUT, W = SHARE.WIDTH, M = L.margin;
+// The colours of the picture being drawn. usePalette() fills it from the app's mode; every draw function calls it first.
+export const C = { ...SHARE.PALETTES.dark };
+export const currentMode = () => (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+export function usePalette(mode = currentMode()) {
+  return Object.assign(C, SHARE.PALETTES[mode] || SHARE.PALETTES.dark);
+}
 export const UI = '"Cairo", sans-serif';
 export const HAND = '"Aref Ruqaa", "Cairo", serif';
 const MARIA = [[38, 34, 11], [62, 48, 7], [44, 68, 9], [72, 28, 4]];
@@ -108,7 +114,7 @@ export function cell(ctx, state, cx, cy, r, color, future) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = r * .22;
   if (state === 1) {
-    ctx.strokeStyle = C.moonInk;
+    ctx.strokeStyle = C.onAccent;
     ctx.beginPath();
     ctx.moveTo(cx - r * .38, cy + r * .02);
     ctx.lineTo(cx - r * .1, cy + r * .3);

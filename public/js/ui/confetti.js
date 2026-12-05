@@ -1,9 +1,13 @@
 // A short burst of falling sparkles for a finished week. Skipped for people who asked for less motion.
-const COLOURS = ['#f4d77a', '#ffe9a8', '#9ec5ff', '#ffffff', '#ffb38a'];
+const PALETTES = {
+  dark: ['#f4d77a', '#ffe9a8', '#9ec5ff', '#ffffff', '#ffb38a'],
+  light: ['#e0a823', '#f2c14e', '#3d86d6', '#e8684a', '#7a62c8'], // white would vanish on the day sky
+};
 
 export function confetti(count = 36) {
   try {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const COLOURS = PALETTES[document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'];
     const layer = document.createElement('div');
     layer.className = 'confetti';
     layer.setAttribute('aria-hidden', 'true');
