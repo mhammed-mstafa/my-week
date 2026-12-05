@@ -824,7 +824,7 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .rem-chip { display: inline-flex; align-items: center; height: 34px; padding: 0 4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--moon) 55%, transparent); background: var(--moon-tint); }
 .rem-chip .rem-time { height: 30px; padding: 0 6px; border: 0; background: none; color: var(--moon); font-weight: 700; font-size: 14px; font-family: inherit; }
 .rem-chip .rem-time::-webkit-calendar-picker-indicator { display: none; }
-.grip { height: 44px; width: 30px; border: 0; background: none; color: var(--ink-2); font-size: 22px; display: grid; place-items: center; touch-action: none; cursor: grab; opacity: .8; }
+.grip { height: 44px; width: 30px; border: 0; background: none; color: color-mix(in srgb, var(--ink-2) 55%, transparent); font-size: 20px; display: grid; place-items: center; touch-action: none; cursor: grab; }
 .edit-row.lifted { position: relative; z-index: 5; border-color: var(--moon); background: oklch(.27 .03 268); box-shadow: 0 18px 34px rgba(0, 0, 0, .55); transform: scale(1.02); transition: none; pointer-events: none; }
 .edit-row.lifted > :not(.l1) { display: none; }
 .edit-row.lifted { padding-block: var(--space-sm); transform-origin: center top; }
@@ -841,14 +841,17 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 }
 .period .p-add::before { content: ""; position: absolute; inset: -6px; }
 .period .p-add.on { background: var(--pc); color: var(--moon-ink); border-color: var(--pc); }
-.add-slot { margin: var(--space-sm) 0 var(--space-md); }
+.add-slot { margin: var(--space-lg) 0 var(--space-md); }
 .add-slot .edit-row { margin-top: 0; border-color: color-mix(in srgb, var(--pc) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 14%, transparent); }
 .add-slot .edit-row .l1 { grid-template-columns: minmax(0, 1fr); }
 .add-slot input[type=text] { border-color: var(--pc); }
+/* One clean border in the group colour: no yellow focus outline stacked on top of it. */
+.add-slot input[type=text]:focus, .add-slot input[type=text]:focus-visible { outline: none; box-shadow: none; border-color: var(--pc); }
+.add-slot .days-sum b { color: var(--pc); }
 .add-slot input[type=text].bad { border-color: var(--danger); }
 .add-card .acts { grid-column: 1 / -1; display: flex; gap: var(--space-sm); }
 .add-card .acts .btn { height: 48px; }
-.add-card .acts .btn.primary { flex: 1; }
+.add-card .acts .btn.primary { flex: 1; background: var(--pc); border-color: var(--pc); color: var(--moon-ink); }
 
 /* A period with no items is a quiet header: smaller and dimmer, still tappable and still in its colour. */
 .period.quiet { font-size: 14px; margin-top: var(--space-md); }
