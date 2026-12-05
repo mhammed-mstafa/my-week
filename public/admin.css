@@ -9,7 +9,7 @@ body.admin { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   min-height: 48px; border: 0; background: none; color: var(--ink-2); font-weight: 600; font-size: 15px;
   border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s, border-color .15s;
 }
-.tabs button[aria-selected="true"] { color: var(--moon); border-bottom-color: var(--moon); }
+.tabs button[aria-selected="true"] { color: var(--moon-text); border-bottom-color: var(--moon-text); }
 main { padding-top: var(--space-lg); }
 
 .a-error {
@@ -25,7 +25,7 @@ main { padding-top: var(--space-lg); }
 .hero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--rule-strong); }
 .hero > div { padding: var(--space-md) var(--space-sm); text-align: center; }
 .hero > div + div { border-inline-start: 1px solid var(--rule); }
-.hero b { display: block; font: 700 34px/1.2 var(--hand); color: var(--moon); }
+.hero b { display: block; font: 700 34px/1.2 var(--hand); color: var(--moon-text); }
 .hero span { font-size: 12px; color: var(--ink-2); }
 .kv { display: grid; grid-template-columns: 1fr; margin-top: var(--space-sm); }
 .kv > div { display: flex; justify-content: space-between; gap: var(--space-lg); padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
@@ -71,7 +71,7 @@ main { padding-top: var(--space-lg); }
   flex: none; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 20px;
   border: 1px solid var(--rule-strong); color: var(--ink-2);
 }
-.badge.admin { color: var(--moon); border-color: var(--moon); background: var(--moon-tint); }
+.badge.admin { color: var(--moon-text); border-color: var(--moon-text); background: var(--moon-tint); }
 .badge.off { color: var(--alert); border-color: var(--alert-border); background: var(--alert-bg); }
 .pager { margin-top: var(--space-lg); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); font-size: 13px; color: var(--ink-2); }
 
@@ -83,10 +83,10 @@ main { padding-top: var(--space-lg); }
 .d-form { display: grid; gap: var(--space-sm); }
 .d-form .af input { font-size: 16px; }
 .d-note { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
-.d-status { min-height: 1.4em; margin: 0; font-size: 13px; color: var(--moon); text-align: center; }
+.d-status { min-height: 1.4em; margin: 0; font-size: 13px; color: var(--moon-text); text-align: center; }
 .d-status.bad { color: var(--alert); }
 .secret {
-  padding: var(--space-md); border: 1px dashed var(--moon); border-radius: var(--r-sm); background: var(--moon-tint);
+  padding: var(--space-md); border: 1px dashed var(--moon-text); border-radius: var(--r-sm); background: var(--moon-tint);
   display: grid; gap: var(--space-sm);
 }
 .secret code { direction: ltr; text-align: center; font: 700 22px/1.4 ui-monospace, Consolas, monospace; letter-spacing: .08em; user-select: all; overflow-wrap: anywhere; }
@@ -132,7 +132,7 @@ body.admin:has(.gate:not([hidden])) { padding-bottom: 0; }
 
 /* أرقام قابلة للضغط تنقلك إلى القائمة المصفّاة */
 .hero-link { display: block; padding: var(--space-md) var(--space-sm); text-align: center; color: inherit; text-decoration: none; }
-.hero-link b { display: block; font: 700 34px/1.2 var(--hand); color: var(--moon); }
+.hero-link b { display: block; font: 700 34px/1.2 var(--hand); color: var(--moon-text); }
 .hero-link span { font-size: 12px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
 .hero > div + div { border-inline-start: 1px solid var(--rule); }
 .hero > .hero-link + div { border-inline-start: 1px solid var(--rule); }
@@ -141,9 +141,9 @@ body.admin:has(.gate:not([hidden])) { padding-bottom: 0; }
   font-size: 14px; color: inherit; text-decoration: none;
 }
 .kv-link span { flex: 1; color: var(--ink-2); }
-.kv-link strong { font-weight: 700; color: var(--moon); }
+.kv-link strong { font-weight: 700; color: var(--moon-text); }
 .kv-link i { color: var(--ink-2); font-size: 12px; }
-.inline-link { color: var(--moon); text-underline-offset: 3px; }
+.inline-link { color: var(--moon-text); text-underline-offset: 3px; }
 
 /* قراءة قيمة العمود باللمس أو بالأسهم */
 .cols { cursor: crosshair; touch-action: pan-y; }
