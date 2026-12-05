@@ -28,7 +28,7 @@ const notesPreview = (start, end) => {
 };
 
 // A period header with its "+" (opens the inline add card under it). `at` is where in the rows a new item lands.
-const periodHead = (period, colour, at, adding, quiet) => `<h3 class="period${quiet && !adding ? ' quiet' : ''}" style="${colour}" data-p="${period}">${PERIODS[period]}
+const periodHead = (period, colour, at, adding, empty) => `<h3 class="period${empty && !adding ? ' quiet' : ''}" style="${colour}" data-p="${period}"${empty ? ' data-empty' : ''}>${PERIODS[period]}
   <button type="button" class="p-add${adding ? ' on' : ''}" data-add="${at}" aria-expanded="${adding}" aria-label="${adding ? 'إلغاء الإضافة' : `أضف مهمة في ${PERIODS[period]}`}"><i class="ph-bold ${adding ? 'ph-x' : 'ph-plus'}"></i></button></h3>`;
 
 function headHtml(weekKey, todayIdx) {
@@ -81,7 +81,7 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       : '';
     return `<article class="${cls('row', !item.track && 'notrack', open && 'open')}" data-id="${esc(item.id)}" style="${colour}">
         <div class="r-name">
-          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-list"></i></button>
+          <button type="button" class="grip" data-grip aria-label="اسحب لتغيير الترتيب"><i class="ph-bold ph-dots-six-vertical"></i></button>
           <h4>${esc(item.name)}</h4>
           ${rem.on ? `<button type="button" class="r-bell on" data-bell aria-haspopup="dialog" aria-expanded="false" aria-label="تذكير ${esc(item.name)}"><i class="ph-bold ph-bell-ringing"></i></button>` : ''}
           <button type="button" class="r-menu" data-menu aria-haspopup="menu" aria-expanded="false" aria-label="خيارات ${esc(item.name)}"><i class="ph-bold ph-dots-three-vertical"></i></button>
@@ -420,8 +420,17 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     if (from < 0) return;
     const line = document.createElement('div');
     line.className = 'drop-line';
-    let y = e.clientY, startY = e.clientY, startScroll = window.scrollY, to = from, raf = 0;
+    let y = e.clientY, startY = e.clientY, startScroll = window.scrollY, to = from, forced = null, raf = 0;
     const others = () => [...rowsEl.querySelectorAll('.row')].filter(r => r !== row);
+    // A period with no rows has nothing to aim at, so its header (and the space under it) is the target.
+    const emptyHead = () => {
+      for (const h of rowsEl.querySelectorAll('.period[data-empty]')) {
+        const b = h.getBoundingClientRect(), next = h.nextElementSibling;
+        const bottom = next ? next.getBoundingClientRect().top : b.bottom + 72;
+        if (y >= b.top - 2 && y <= bottom) return h;
+      }
+      return null;
+    };
     grip.setPointerCapture(e.pointerId);
     row.classList.add('lifted');
     document.body.classList.add('dragging');
@@ -429,7 +438,15 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
     function place() {
       const rows = others();
       to = dropIndex(rows.map(r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; }), y);
-      if (to >= rows.length) { if (rows.length) rows[rows.length - 1].after(line); } else rows[to].before(line);
+      const empty = emptyHead();
+      forced = empty ? empty.dataset.p : null;
+      rowsEl.querySelectorAll('.period.drop-target').forEach(h => h.classList.remove('drop-target'));
+      if (empty) {
+        to = rows.filter(r => r.getBoundingClientRect().top < empty.getBoundingClientRect().top).length;
+        empty.classList.add('drop-target');
+        empty.after(line);
+      } else if (to >= rows.length) { if (rows.length) rows[rows.length - 1].after(line); }
+      else rows[to].before(line);
       row.style.transform = `translateY(${y - startY + (window.scrollY - startScroll)}px) scale(1.02)`;
     }
     function tick() {
@@ -447,12 +464,17 @@ export function createGrid({ store, sync, summary, sound, edit, onItemsChanged }
       document.body.classList.remove('dragging');
       dragging = false;
       line.remove();
+      rowsEl.querySelectorAll('.period.drop-target').forEach(h => h.classList.remove('drop-target'));
       row.classList.remove('lifted');
       row.style.transform = '';
       if (!commit) return;
       const item = list[from];
-      if (moveItem(list, from, to)) item.period = periodAtDrop(list, list.indexOf(item));
-      else return;
+      const moved = moveItem(list, from, to);
+      if (!moved && !forced) return;
+      // Dropping on an empty period's header sets the period itself; among rows the neighbours decide.
+      const period = forced || periodAtDrop(list, moved ? list.indexOf(item) : from);
+      if (!moved && period === item.period) return;
+      item.period = period;
       sync.markItemsDirty(store.cur);
       onItemsChanged();
     };
