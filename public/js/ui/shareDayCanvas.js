@@ -3,7 +3,7 @@ import { SHARE } from '../config.js';
 import { formatDuration, toMinutes } from '../day.js';
 import { layoutDay, moreInApp } from '../shareDay.js';
 import {
-  C, HAND, L, M, UI, W, background, cell, font, line, logo, moon, mug, sessionMark, text, width,
+  C, HAND, L, M, UI, W, background, cell, font, line, logo, moon, mug, sessionMark, text, usePalette, width,
 } from './shareDraw.js';
 
 const D = SHARE.DAY, DL = D.LAYOUT;
@@ -20,7 +20,7 @@ function header(ctx, model, y) {
   const titleW = width(ctx, 'أسبوعي', titleF);
   const right = (W + size + gap + titleW) / 2;
   logo(ctx, right - size, y, size);
-  text(ctx, 'أسبوعي', right - size - gap - titleW / 2, y + size / 2, { f: titleF, color: C.moon, align: 'center' });
+  text(ctx, 'أسبوعي', right - size - gap - titleW / 2, y + size / 2, { f: titleF, color: C.moonText, align: 'center' });
   const byline = model.userName ? `دفتر ${model.userName}` : 'دفتر العادات والبدايات';
   text(ctx, byline, W / 2, y + size + 34, {
     f: font(model.userName ? 600 : 500, 28, UI), color: C.ink2, align: 'center', maxW: W - 2 * M,
@@ -40,7 +40,7 @@ function summary(ctx, model, y) {
   const right = (W + 2 * r + gap + textW) / 2;
   moon(ctx, right - r, cy, r, model.ratio, true);
   const mid = right - 2 * r - gap - textW / 2;
-  text(ctx, pctText, mid, y + 66, { f: pctF, color: C.moon, align: 'center', maxW: textW });
+  text(ctx, pctText, mid, y + 66, { f: pctF, color: C.moonText, align: 'center', maxW: textW });
   text(ctx, model.title, mid, y + 140, { f: titleF, color: C.ink, align: 'center', maxW: textW });
   text(ctx, model.subtitle, mid, y + 190, { f: subF, color: C.ink2, align: 'center', maxW: textW });
 }
@@ -187,7 +187,8 @@ export function dayMeasure(canvas) {
 }
 
 // Sizes the canvas and paints the whole picture. Returns the layout that was used.
-export function drawShareDay(canvas, model, sizeKey, sections) {
+export function drawShareDay(canvas, model, sizeKey, sections, mode) {
+  usePalette(mode);
   const ctx = canvas.getContext('2d');
   const lay = layoutDay(model, { sizeKey, sections, measure: dayMeasure(canvas) });
   canvas.width = lay.W;

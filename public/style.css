@@ -1,7 +1,9 @@
 /* أسبوعي — دفتر تحت ضوء القمر
    الترتيب: المتغيرات، الأساس، ثم كل شاشة، ثم الاستجابة للشاشات في النهاية حتى تتغلب على القواعد الأساسية. */
 
-/* ---------- tokens ---------- */
+/* ---------- tokens ----------
+   الألوان كلها هنا فقط. الوضع الغامق هو الأصل في :root، والفاتح يستبدل القيم في :root[data-theme="light"].
+   أي لون جديد يُضاف كمتغير في الكتلتين، لا حرفيًا في القواعد (test/client/theme.test.mjs يفحص التطابق والتباين). */
 :root {
   color-scheme: dark;
   --bg: #0f1320;
@@ -15,7 +17,9 @@
   --moon-ink: oklch(.2 .03 268);
   --moon-dark: oklch(.27 .03 268);
   --moon-mare: oklch(.8 .08 85);
+  --moon-text: var(--moon);
   --moon-tint: color-mix(in srgb, var(--moon) 9%, transparent);
+  --moon-glow: rgba(242, 216, 154, .55);
   --miss: oklch(.72 .02 265);
   --danger: oklch(.74 .14 28);
   --alert: oklch(.8 .12 70);
@@ -27,6 +31,36 @@
   --p-asr: oklch(.78 .13 65);
   --p-maghrib: oklch(.73 .13 30);
   --p-isha: oklch(.72 .1 285);
+  /* الحبر فوق ألوان الفترات والقمر عندما تكون الخلفية صلبة (زر، شريحة، مربع منجز) */
+  --on-accent: oklch(.2 .03 268);
+  /* الأسطح: الشريط العلوي، القوائم المنبثقة، الصف المرفوع، بطاقات الإعدادات، خلفية الحوار */
+  --surface-bar: rgba(28, 36, 66, .86);
+  --surface-pop: oklch(.22 .03 268);
+  --surface-lift: oklch(.27 .03 268);
+  --surface-card: rgba(22, 27, 41, .55);
+  --backdrop: oklch(.12 .02 268 / .7);
+  --shadow-pop: 0 18px 34px rgba(0, 0, 0, .55);
+  --shadow-pop-sm: 0 12px 26px rgba(0, 0, 0, .55);
+  --shadow-dialog: 0 30px 80px -20px rgb(0 0 0 / .7);
+  --shadow-toast: 0 6px 24px oklch(0 0 0 / .35);
+  --offline-ic: oklch(.78 .13 65);
+  /* السماء: ثلاث درجات للتدرج، توهّج الشاشة العادية وتوهّجا شاشة الدخول، النجوم (--star-o = 0 تخفيها) والهلال الكبير */
+  --sky-top: #263056;
+  --sky-mid: #1a2140;
+  --sky-low: #11162a;
+  --sky-lock-top: #232c4f;
+  --sky-lock-mid: #181e3b;
+  --sky-glow: rgba(75, 88, 134, .55);
+  --sky-lock-glow-1: rgba(88, 102, 150, .8);
+  --sky-lock-glow-2: rgba(75, 88, 134, .45);
+  --star-rgb: 205 213 245;
+  --star-o: 1;
+  --crescent-a: rgba(168, 184, 240, .26);
+  --crescent-b: rgba(168, 184, 240, .05);
+  --theme-color: #0f1320;
+  /* --faint: أيقونات هادئة (مقبض السحب). --dim-o: شفافية الأرقام الصغيرة تحت أسماء الأيام */
+  --faint: color-mix(in srgb, var(--ink-2) 55%, transparent);
+  --dim-o: .8;
   --hand: "Aref Ruqaa", "Cairo", serif;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --r: 16px;
@@ -37,6 +71,55 @@
   --space-lg: 16px;
   --space-xl: 24px;
   --space-2xl: 32px;
+}
+
+/* الوضع الفاتح: سماء نهار زرقاء فاتحة بلا نجوم. القمر ومراحله كما هي. ألوان الفترات أغمق (L نحو .5) لتُقرأ نصًا على الفاتح. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: oklch(.935 .03 235);
+  --paper: oklch(.985 .008 235);
+  --wash: oklch(.3 .05 250 / .05);
+  --rule: oklch(.3 .05 250 / .14);
+  --rule-strong: oklch(.3 .05 250 / .3);
+  --ink: oklch(.24 .04 258);
+  --ink-2: oklch(.43 .04 258);
+  --moon: oklch(.84 .12 85);
+  --moon-dark: oklch(.8 .035 250);
+  --moon-text: oklch(.44 .1 80);
+  --moon-glow: rgba(168, 124, 30, .4);
+  --miss: oklch(.52 .03 265);
+  --danger: oklch(.5 .17 28);
+  --alert: oklch(.5 .12 70);
+  --p-sobh: oklch(.5 .12 235);
+  --p-dhuhr: oklch(.48 .11 95);
+  --p-asr: oklch(.52 .14 60);
+  --p-maghrib: oklch(.52 .16 30);
+  --p-isha: oklch(.5 .13 285);
+  --on-accent: oklch(.99 .005 235);
+  --surface-bar: rgba(232, 242, 252, .86);
+  --surface-pop: oklch(.99 .006 235);
+  --surface-lift: oklch(1 0 0);
+  --surface-card: rgba(255, 255, 255, .6);
+  --backdrop: oklch(.3 .05 250 / .4);
+  --shadow-pop: 0 14px 30px rgba(38, 66, 110, .22);
+  --shadow-pop-sm: 0 10px 22px rgba(38, 66, 110, .2);
+  --shadow-dialog: 0 30px 70px -20px rgb(38 66 110 / .35);
+  --shadow-toast: 0 6px 20px rgba(38, 66, 110, .22);
+  --offline-ic: oklch(.5 .13 62);
+  --sky-top: #bcdcf7;
+  --sky-mid: #d3e8fa;
+  --sky-low: #e8f3fc;
+  --sky-lock-top: #b3d6f5;
+  --sky-lock-mid: #cfe6f9;
+  --sky-glow: rgba(255, 255, 255, .7);
+  --sky-lock-glow-1: rgba(255, 255, 255, .85);
+  --sky-lock-glow-2: rgba(255, 255, 255, .5);
+  --star-o: 0;
+  --crescent-a: rgba(255, 244, 210, .95);
+  --crescent-b: rgba(255, 236, 180, .5);
+  --theme-color: #e8f3fc;
+  --faint: color-mix(in srgb, var(--ink-2) 90%, transparent);
+  --dim-o: 1;
 }
 
 /* ---------- base ---------- */
@@ -51,54 +134,54 @@ body {
 body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(70% 55% at 30% 16%, rgba(75, 88, 134, .55), transparent 70%),
-    radial-gradient(1px 1px at 33.1% 14.7%, rgba(205,213,245,0.33) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 53.4% 34.3%, rgba(205,213,245,0.75) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 5.6% 40.5%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 42.8% 76.2%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 62.2% 87.2%, rgba(205,213,245,0.44) 98%, transparent),
-    radial-gradient(1px 1px at 95.7% 5.2%, rgba(205,213,245,0.4) 98%, transparent),
-    radial-gradient(1px 1px at 15.8% 11.7%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1px 1px at 19.3% 53.9%, rgba(205,213,245,0.43) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 54.6% 6.7%, rgba(205,213,245,0.63) 98%, transparent),
-    radial-gradient(1px 1px at 67.3% 39.9%, rgba(205,213,245,0.5) 98%, transparent),
-    radial-gradient(1px 1px at 45.5% 28.3%, rgba(205,213,245,0.54) 98%, transparent),
-    radial-gradient(1px 1px at 25.4% 53.3%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1px 1px at 72.0% 27.2%, rgba(205,213,245,0.34) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 42.1% 69.9%, rgba(205,213,245,0.75) 98%, transparent),
-    radial-gradient(1px 1px at 5.8% 61.8%, rgba(205,213,245,0.5) 98%, transparent),
-    radial-gradient(1px 1px at 86.0% 29.6%, rgba(205,213,245,0.51) 98%, transparent),
-    radial-gradient(1px 1px at 57.7% 42.5%, rgba(205,213,245,0.63) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 47.5% 61.4%, rgba(205,213,245,0.83) 98%, transparent),
-    radial-gradient(1px 1px at 64.1% 91.4%, rgba(205,213,245,0.4) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 39.0% 61.8%, rgba(205,213,245,0.73) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 18.1% 11.7%, rgba(205,213,245,0.86) 98%, transparent),
-    radial-gradient(1px 1px at 14.4% 23.5%, rgba(205,213,245,0.6) 98%, transparent),
-    radial-gradient(1px 1px at 9.7% 41.9%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1px 1px at 80.7% 79.6%, rgba(205,213,245,0.45) 98%, transparent),
-    radial-gradient(1px 1px at 36.4% 81.5%, rgba(205,213,245,0.35) 98%, transparent),
-    radial-gradient(1px 1px at 18.9% 22.1%, rgba(205,213,245,0.47) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 58.6% 24.9%, rgba(205,213,245,0.72) 98%, transparent),
-    radial-gradient(1px 1px at 37.4% 52.5%, rgba(205,213,245,0.54) 98%, transparent),
-    radial-gradient(1px 1px at 51.5% 57.2%, rgba(205,213,245,0.32) 98%, transparent),
-    radial-gradient(1px 1px at 88.4% 72.0%, rgba(205,213,245,0.58) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 39.7% 37.3%, rgba(205,213,245,0.8) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 8.0% 7.1%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 34.6% 5.8%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 11.7% 34.1%, rgba(205,213,245,0.9) 98%, transparent),
-    radial-gradient(1px 1px at 61.0% 14.5%, rgba(205,213,245,0.42) 98%, transparent),
-    radial-gradient(1px 1px at 37.0% 12.2%, rgba(205,213,245,0.65) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 46.7% 45.0%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1px 1px at 34.9% 25.1%, rgba(205,213,245,0.36) 98%, transparent),
-    radial-gradient(1px 1px at 4.2% 87.5%, rgba(205,213,245,0.35) 98%, transparent),
-    radial-gradient(1px 1px at 54.1% 3.5%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 84.9% 64.4%, rgba(205,213,245,0.43) 98%, transparent),
-    radial-gradient(1px 1px at 18.0% 71.2%, rgba(205,213,245,0.57) 98%, transparent),
-    radial-gradient(1px 1px at 33.6% 21.3%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 83.9% 74.4%, rgba(205,213,245,0.56) 98%, transparent),
-    radial-gradient(1px 1px at 23.8% 48.1%, rgba(205,213,245,0.31) 98%, transparent),
-    radial-gradient(1px 1px at 4.7% 26.4%, rgba(205,213,245,0.54) 98%, transparent),
-    linear-gradient(180deg, #263056 0, #1a2140 34%, #11162a 78%, var(--bg) 100%);
+    radial-gradient(70% 55% at 30% 16%, var(--sky-glow), transparent 70%),
+    radial-gradient(1px 1px at 33.1% 14.7%, rgb(var(--star-rgb) / calc(0.33 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 53.4% 34.3%, rgb(var(--star-rgb) / calc(0.75 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 5.6% 40.5%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 42.8% 76.2%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 62.2% 87.2%, rgb(var(--star-rgb) / calc(0.44 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 95.7% 5.2%, rgb(var(--star-rgb) / calc(0.4 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 15.8% 11.7%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 19.3% 53.9%, rgb(var(--star-rgb) / calc(0.43 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 54.6% 6.7%, rgb(var(--star-rgb) / calc(0.63 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 67.3% 39.9%, rgb(var(--star-rgb) / calc(0.5 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 45.5% 28.3%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 25.4% 53.3%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 72.0% 27.2%, rgb(var(--star-rgb) / calc(0.34 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 42.1% 69.9%, rgb(var(--star-rgb) / calc(0.75 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 5.8% 61.8%, rgb(var(--star-rgb) / calc(0.5 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 86.0% 29.6%, rgb(var(--star-rgb) / calc(0.51 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 57.7% 42.5%, rgb(var(--star-rgb) / calc(0.63 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 47.5% 61.4%, rgb(var(--star-rgb) / calc(0.83 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 64.1% 91.4%, rgb(var(--star-rgb) / calc(0.4 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 39.0% 61.8%, rgb(var(--star-rgb) / calc(0.73 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 18.1% 11.7%, rgb(var(--star-rgb) / calc(0.86 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 14.4% 23.5%, rgb(var(--star-rgb) / calc(0.6 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 9.7% 41.9%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 80.7% 79.6%, rgb(var(--star-rgb) / calc(0.45 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 36.4% 81.5%, rgb(var(--star-rgb) / calc(0.35 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 18.9% 22.1%, rgb(var(--star-rgb) / calc(0.47 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 58.6% 24.9%, rgb(var(--star-rgb) / calc(0.72 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 37.4% 52.5%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 51.5% 57.2%, rgb(var(--star-rgb) / calc(0.32 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 88.4% 72.0%, rgb(var(--star-rgb) / calc(0.58 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 39.7% 37.3%, rgb(var(--star-rgb) / calc(0.8 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 8.0% 7.1%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 34.6% 5.8%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 11.7% 34.1%, rgb(var(--star-rgb) / calc(0.9 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 61.0% 14.5%, rgb(var(--star-rgb) / calc(0.42 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 37.0% 12.2%, rgb(var(--star-rgb) / calc(0.65 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 46.7% 45.0%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 34.9% 25.1%, rgb(var(--star-rgb) / calc(0.36 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 4.2% 87.5%, rgb(var(--star-rgb) / calc(0.35 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 54.1% 3.5%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 84.9% 64.4%, rgb(var(--star-rgb) / calc(0.43 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 18.0% 71.2%, rgb(var(--star-rgb) / calc(0.57 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 33.6% 21.3%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 83.9% 74.4%, rgb(var(--star-rgb) / calc(0.56 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 23.8% 48.1%, rgb(var(--star-rgb) / calc(0.31 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 4.7% 26.4%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    linear-gradient(180deg, var(--sky-top) 0, var(--sky-mid) 34%, var(--sky-low) 78%, var(--bg) 100%);
 }
 /* الهلال الكبير: قرص ذهبي يُقصّ منه قرص ثانٍ، بنفس هندسة الأيقونة (القطر 532، القرص الداخلي 472 مزاحًا لليمين). */
 body::after {
@@ -106,68 +189,68 @@ body::after {
   content: ""; position: fixed; z-index: 0; pointer-events: none;
   width: var(--moon-s); height: var(--moon-s); border-radius: 50%;
   top: calc(var(--moon-s) * -.34); left: calc(var(--moon-s) * -.2);
-  background: linear-gradient(180deg, rgba(168, 184, 240, .26), rgba(168, 184, 240, .05));
+  background: linear-gradient(180deg, var(--crescent-a), var(--crescent-b));
   -webkit-mask: radial-gradient(circle calc(var(--moon-s) * .443) at 69.4% 44%, transparent 99%, #000 100%);
   mask: radial-gradient(circle calc(var(--moon-s) * .443) at 69.4% 44%, transparent 99%, #000 100%);
 }
 /* شاشة الدخول والتحميل: الهلال الذهبي كامل الحضور فوق العنوان وتوهّج أزرق خلفه، كما في سبلاش التطبيق. */
 body.locked::before, body.booting::before {
   background:
-    radial-gradient(46% 38% at 50% 15%, rgba(88, 102, 150, .8), transparent 72%),
-    radial-gradient(90% 60% at 50% 10%, rgba(75, 88, 134, .45), transparent 70%),
-    radial-gradient(1px 1px at 33.1% 14.7%, rgba(205,213,245,0.33) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 53.4% 34.3%, rgba(205,213,245,0.75) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 5.6% 40.5%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 42.8% 76.2%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 62.2% 87.2%, rgba(205,213,245,0.44) 98%, transparent),
-    radial-gradient(1px 1px at 95.7% 5.2%, rgba(205,213,245,0.4) 98%, transparent),
-    radial-gradient(1px 1px at 15.8% 11.7%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1px 1px at 19.3% 53.9%, rgba(205,213,245,0.43) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 54.6% 6.7%, rgba(205,213,245,0.63) 98%, transparent),
-    radial-gradient(1px 1px at 67.3% 39.9%, rgba(205,213,245,0.5) 98%, transparent),
-    radial-gradient(1px 1px at 45.5% 28.3%, rgba(205,213,245,0.54) 98%, transparent),
-    radial-gradient(1px 1px at 25.4% 53.3%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1px 1px at 72.0% 27.2%, rgba(205,213,245,0.34) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 42.1% 69.9%, rgba(205,213,245,0.75) 98%, transparent),
-    radial-gradient(1px 1px at 5.8% 61.8%, rgba(205,213,245,0.5) 98%, transparent),
-    radial-gradient(1px 1px at 86.0% 29.6%, rgba(205,213,245,0.51) 98%, transparent),
-    radial-gradient(1px 1px at 57.7% 42.5%, rgba(205,213,245,0.63) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 47.5% 61.4%, rgba(205,213,245,0.83) 98%, transparent),
-    radial-gradient(1px 1px at 64.1% 91.4%, rgba(205,213,245,0.4) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 39.0% 61.8%, rgba(205,213,245,0.73) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 18.1% 11.7%, rgba(205,213,245,0.86) 98%, transparent),
-    radial-gradient(1px 1px at 14.4% 23.5%, rgba(205,213,245,0.6) 98%, transparent),
-    radial-gradient(1px 1px at 9.7% 41.9%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1px 1px at 80.7% 79.6%, rgba(205,213,245,0.45) 98%, transparent),
-    radial-gradient(1px 1px at 36.4% 81.5%, rgba(205,213,245,0.35) 98%, transparent),
-    radial-gradient(1px 1px at 18.9% 22.1%, rgba(205,213,245,0.47) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 58.6% 24.9%, rgba(205,213,245,0.72) 98%, transparent),
-    radial-gradient(1px 1px at 37.4% 52.5%, rgba(205,213,245,0.54) 98%, transparent),
-    radial-gradient(1px 1px at 51.5% 57.2%, rgba(205,213,245,0.32) 98%, transparent),
-    radial-gradient(1px 1px at 88.4% 72.0%, rgba(205,213,245,0.58) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 39.7% 37.3%, rgba(205,213,245,0.8) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 8.0% 7.1%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 34.6% 5.8%, rgba(205,213,245,0.61) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 11.7% 34.1%, rgba(205,213,245,0.9) 98%, transparent),
-    radial-gradient(1px 1px at 61.0% 14.5%, rgba(205,213,245,0.42) 98%, transparent),
-    radial-gradient(1px 1px at 37.0% 12.2%, rgba(205,213,245,0.65) 98%, transparent),
-    radial-gradient(1.6px 1.6px at 46.7% 45.0%, rgba(205,213,245,0.59) 98%, transparent),
-    radial-gradient(1px 1px at 34.9% 25.1%, rgba(205,213,245,0.36) 98%, transparent),
-    radial-gradient(1px 1px at 4.2% 87.5%, rgba(205,213,245,0.35) 98%, transparent),
-    radial-gradient(1px 1px at 54.1% 3.5%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 84.9% 64.4%, rgba(205,213,245,0.43) 98%, transparent),
-    radial-gradient(1px 1px at 18.0% 71.2%, rgba(205,213,245,0.57) 98%, transparent),
-    radial-gradient(1px 1px at 33.6% 21.3%, rgba(205,213,245,0.64) 98%, transparent),
-    radial-gradient(1px 1px at 83.9% 74.4%, rgba(205,213,245,0.56) 98%, transparent),
-    radial-gradient(1px 1px at 23.8% 48.1%, rgba(205,213,245,0.31) 98%, transparent),
-    radial-gradient(1px 1px at 4.7% 26.4%, rgba(205,213,245,0.54) 98%, transparent),
-    linear-gradient(180deg, #232c4f 0, #181e3b 38%, #0f1320 100%);
+    radial-gradient(46% 38% at 50% 15%, var(--sky-lock-glow-1), transparent 72%),
+    radial-gradient(90% 60% at 50% 10%, var(--sky-lock-glow-2), transparent 70%),
+    radial-gradient(1px 1px at 33.1% 14.7%, rgb(var(--star-rgb) / calc(0.33 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 53.4% 34.3%, rgb(var(--star-rgb) / calc(0.75 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 5.6% 40.5%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 42.8% 76.2%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 62.2% 87.2%, rgb(var(--star-rgb) / calc(0.44 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 95.7% 5.2%, rgb(var(--star-rgb) / calc(0.4 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 15.8% 11.7%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 19.3% 53.9%, rgb(var(--star-rgb) / calc(0.43 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 54.6% 6.7%, rgb(var(--star-rgb) / calc(0.63 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 67.3% 39.9%, rgb(var(--star-rgb) / calc(0.5 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 45.5% 28.3%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 25.4% 53.3%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 72.0% 27.2%, rgb(var(--star-rgb) / calc(0.34 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 42.1% 69.9%, rgb(var(--star-rgb) / calc(0.75 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 5.8% 61.8%, rgb(var(--star-rgb) / calc(0.5 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 86.0% 29.6%, rgb(var(--star-rgb) / calc(0.51 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 57.7% 42.5%, rgb(var(--star-rgb) / calc(0.63 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 47.5% 61.4%, rgb(var(--star-rgb) / calc(0.83 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 64.1% 91.4%, rgb(var(--star-rgb) / calc(0.4 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 39.0% 61.8%, rgb(var(--star-rgb) / calc(0.73 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 18.1% 11.7%, rgb(var(--star-rgb) / calc(0.86 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 14.4% 23.5%, rgb(var(--star-rgb) / calc(0.6 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 9.7% 41.9%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 80.7% 79.6%, rgb(var(--star-rgb) / calc(0.45 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 36.4% 81.5%, rgb(var(--star-rgb) / calc(0.35 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 18.9% 22.1%, rgb(var(--star-rgb) / calc(0.47 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 58.6% 24.9%, rgb(var(--star-rgb) / calc(0.72 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 37.4% 52.5%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 51.5% 57.2%, rgb(var(--star-rgb) / calc(0.32 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 88.4% 72.0%, rgb(var(--star-rgb) / calc(0.58 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 39.7% 37.3%, rgb(var(--star-rgb) / calc(0.8 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 8.0% 7.1%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 34.6% 5.8%, rgb(var(--star-rgb) / calc(0.61 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 11.7% 34.1%, rgb(var(--star-rgb) / calc(0.9 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 61.0% 14.5%, rgb(var(--star-rgb) / calc(0.42 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 37.0% 12.2%, rgb(var(--star-rgb) / calc(0.65 * var(--star-o))) 98%, transparent),
+    radial-gradient(1.6px 1.6px at 46.7% 45.0%, rgb(var(--star-rgb) / calc(0.59 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 34.9% 25.1%, rgb(var(--star-rgb) / calc(0.36 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 4.2% 87.5%, rgb(var(--star-rgb) / calc(0.35 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 54.1% 3.5%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 84.9% 64.4%, rgb(var(--star-rgb) / calc(0.43 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 18.0% 71.2%, rgb(var(--star-rgb) / calc(0.57 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 33.6% 21.3%, rgb(var(--star-rgb) / calc(0.64 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 83.9% 74.4%, rgb(var(--star-rgb) / calc(0.56 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 23.8% 48.1%, rgb(var(--star-rgb) / calc(0.31 * var(--star-o))) 98%, transparent),
+    radial-gradient(1px 1px at 4.7% 26.4%, rgb(var(--star-rgb) / calc(0.54 * var(--star-o))) 98%, transparent),
+    linear-gradient(180deg, var(--sky-lock-top) 0, var(--sky-lock-mid) 38%, var(--bg) 100%);
 }
 /* شاشة الدخول: اللوجو الجديد وحده فوق الفورم، فلا هلال كبير هنا. */
 body.locked::after, body.booting::after { display: none; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--moon); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--moon-text); outline-offset: 2px; border-radius: 8px; }
 [hidden] { display: none !important; }
 h1, h2, h3, h4 { font-weight: 700; }
 .wrap { width: min(1120px, 100% - 24px); margin-inline: auto; position: relative; z-index: 1; }
@@ -192,8 +275,8 @@ h1, h2, h3, h4 { font-weight: 700; }
 }
 .btn.sign-out i { rotate: 180deg; }
 .btn.danger { color: var(--danger); }
-.btn.primary { background: var(--moon); color: var(--moon-ink); border-color: var(--moon); font-weight: 700; }
-.btn.primary.danger { background: var(--danger); color: var(--moon-ink); border-color: var(--danger); }
+.btn.primary { background: var(--moon); color: var(--moon-ink); border-color: var(--moon-text); font-weight: 700; }
+.btn.primary.danger { background: var(--danger); color: var(--on-accent); border-color: var(--danger); }
 .btn:disabled { opacity: .6; cursor: default; }
 .btn-row { display: grid; gap: var(--space-sm); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .sm-btn {
@@ -201,15 +284,15 @@ h1, h2, h3, h4 { font-weight: 700; }
   display: grid; place-items: center;
 }
 .sm-btn:disabled { opacity: .35; cursor: default; }
-.link-btn { background: none; border: 0; color: var(--moon); font-weight: 600; padding: var(--space-sm); min-height: 44px; }
+.link-btn { background: none; border: 0; color: var(--moon-text); font-weight: 600; padding: var(--space-sm); min-height: 44px; }
 
 /* ---------- header ---------- */
 header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .top-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 .brand { display: flex; align-items: center; gap: var(--space-md); min-width: 0; }
 .logo { width: 42px; height: 42px; flex: none; fill: var(--moon); }
-.mark { font-size: 40px; line-height: 1; color: var(--moon); text-align: center; }
-.brand h1 { margin: 0; font: 700 28px/1.2 var(--hand); color: var(--moon); }
+.mark { font-size: 40px; line-height: 1; color: var(--moon-text); text-align: center; }
+.brand h1 { margin: 0; font: 700 28px/1.2 var(--hand); color: var(--moon-text); }
 .brand small { display: block; color: var(--ink-2); font-size: 12px; line-height: 1.4; }
 .tools { display: flex; align-items: center; gap: var(--space-sm); flex: none; }
 .saved {
@@ -237,7 +320,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .sum-body { min-width: 0; }
 .sum-body h2 { margin: 0; font: 700 21px/1.35 var(--hand); }
 .sum-body p { margin: 2px 0 0; color: var(--ink-2); font-size: 13px; }
-.sum-body b { color: var(--moon); font-weight: 700; }
+.sum-body b { color: var(--moon-text); font-weight: 700; }
 
 /* ---------- الشبكة ---------- */
 .board { margin-top: var(--space-md); }
@@ -253,7 +336,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 
 /* رأس الأيام يبقى ظاهرًا أثناء التمرير، فلا تتكرر الأسماء في كل بند */
 .days-head {
-  position: sticky; top: 0; z-index: 3; background: rgba(28, 36, 66, .86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule-strong);
+  position: sticky; top: 0; z-index: 3; background: var(--surface-bar); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule-strong);
   color: var(--ink-2); font-size: 12px;
 }
 .h-name, .h-start, .h-end, .h-cnt { display: none; }
@@ -263,9 +346,9 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
   border-radius: 10px 10px 0 0;
 }
 .dh b { font-weight: 600; }
-.dh small { font-size: 11px; opacity: .8; }
+.dh small { font-size: 11px; opacity: var(--dim-o); }
 .dh .s { display: none; }
-.dh span.today { background: color-mix(in srgb, var(--moon) 14%, transparent); color: var(--moon); }
+.dh span.today { background: color-mix(in srgb, var(--moon) 14%, transparent); color: var(--moon-text); }
 .dh span.today b { font-weight: 700; }
 
 .period {
@@ -288,8 +371,8 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .r-bell { flex: none; width: 32px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-size: 19px; opacity: .8; }
 .r-bell.on { color: var(--pc); opacity: 1; background: color-mix(in srgb, var(--pc) 16%, transparent); }
 .r-bell[aria-expanded="true"] { background: var(--wash); }
-.bell-pop { position: absolute; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r); border: 1px solid var(--rule); background: oklch(.22 .03 268); box-shadow: 0 12px 26px rgba(0, 0, 0, .55); font-size: 13px; color: var(--ink-2); white-space: nowrap; }
-.bell-pop::after { content: ""; position: absolute; top: 100%; left: var(--ax, 50%); width: 10px; height: 10px; margin: -6px 0 0 -5px; transform: rotate(45deg); background: oklch(.22 .03 268); border: solid var(--rule); border-width: 0 1px 1px 0; }
+.bell-pop { position: absolute; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r); border: 1px solid var(--rule); background: var(--surface-pop); box-shadow: var(--shadow-pop-sm); font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.bell-pop::after { content: ""; position: absolute; top: 100%; left: var(--ax, 50%); width: 10px; height: 10px; margin: -6px 0 0 -5px; transform: rotate(45deg); background: var(--surface-pop); border: solid var(--rule); border-width: 0 1px 1px 0; }
 .bell-pop b { color: var(--pc); font-size: 16px; font-weight: 700; }
 .r-menu { flex: none; width: 32px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-size: 20px; }
 .r-menu[aria-expanded="true"] { background: var(--wash); color: var(--ink); }
@@ -297,17 +380,17 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 .row { position: relative; }
 .row-menu {
   position: absolute; z-index: 20; left: 8px; min-width: 190px; padding: 4px; border-radius: var(--r);
-  border: 1px solid var(--rule); background: oklch(.22 .03 268); box-shadow: 0 18px 34px rgba(0, 0, 0, .55);
+  border: 1px solid var(--rule); background: var(--surface-pop); box-shadow: var(--shadow-pop);
 }
 .row-menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font-size: 16px; text-align: start; }
 .row-menu button + button { border-top: 1px solid var(--rule); border-radius: 0; }
-.row-menu button i { font-size: 20px; color: var(--moon); }
+.row-menu button i { font-size: 20px; color: var(--moon-text); }
 .row-menu button.danger, .row-menu button.danger i { color: var(--danger); }
 .row-menu button:hover, .row-menu button:focus-visible { background: var(--wash); }
-.row.lifted { z-index: 5; background: oklch(.27 .03 268); border-radius: var(--r-sm); box-shadow: 0 18px 34px rgba(0, 0, 0, .55); transition: none; pointer-events: none; transform-origin: center top; }
+.row.lifted { z-index: 5; background: var(--surface-lift); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); transition: none; pointer-events: none; transform-origin: center top; }
 .row.lifted > :not(.r-name) { display: none; }
 .row.lifted .r-menu, .row.lifted .r-bell { display: none; }
-.row.lifted .grip { color: var(--moon); opacity: 1; }
+.row.lifted .grip { color: var(--moon-text); opacity: 1; }
 #rows .drop-line { margin: 2px 0; z-index: 6; }
 .r-count { grid-area: count; justify-self: end; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
 .row > .r-count { display: none; }
@@ -331,10 +414,10 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
   grid-area: 1 / 1; position: relative; line-height: 1; opacity: 0; transform: scale(.5);
   transition: opacity .15s, transform .2s var(--ease-out);
 }
-.dc.today .cb.s0::before { border-color: var(--moon); }
+.dc.today .cb.s0::before { border-color: var(--moon-text); }
 .dc.future .cb.s0::before { opacity: .45; }
 .cb.s1::before { background: var(--pc); border-color: var(--pc); }
-.cb.s1 .ck { opacity: 1; transform: none; color: var(--moon-ink); }
+.cb.s1 .ck { opacity: 1; transform: none; color: var(--on-accent); }
 .cb.s2::before { background: color-mix(in srgb, var(--miss) 16%, transparent); border-color: transparent; }
 .cb.s2 .x { opacity: 1; transform: none; color: var(--miss); }
 /* يوم لا يُتتبَّع فيه هذا البند: يحتفظ بمكانه ليبقى شكل الشبكة ثابتًا، لكنه شفاف ولا يُضغط */
@@ -379,7 +462,7 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 }
 .bar svg { width: 34px; height: 34px; }
 .bar.today { background: var(--moon-tint); }
-.bar.today span { color: var(--moon); font-weight: 700; }
+.bar.today span { color: var(--moon-text); font-weight: 700; }
 .bar em { font-style: normal; font-size: 13px; min-height: 20px; font-weight: 700; color: var(--ink); }
 .stats { margin-top: var(--space-lg); }
 .stats:empty { display: none; }
@@ -389,15 +472,15 @@ header.top { padding: var(--space-lg) 0 var(--space-sm); }
 }
 .stat span { flex: none; font-size: 13px; color: var(--ink-2); }
 .stat strong { min-width: 0; font-size: 14px; font-weight: 600; text-align: end; }
-.stat.good strong { color: var(--moon); }
+.stat.good strong { color: var(--moon-text); }
 
 /* ---------- dialogs ---------- */
 dialog {
   border: 1px solid var(--rule); border-radius: var(--r); background: var(--paper); color: var(--ink); padding: 0;
   width: min(620px, calc(100% - 24px)); max-height: min(86dvh, 760px);
-  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .7); overscroll-behavior: contain;
+  box-shadow: var(--shadow-dialog); overscroll-behavior: contain;
 }
-dialog::backdrop { background: oklch(.12 .02 268 / .7); }
+dialog::backdrop { background: var(--backdrop); }
 dialog[open] { display: flex; flex-direction: column; animation: rise .3s var(--ease-out) both; }
 body:has(dialog[open]) { overflow: hidden; }
 .dlg-head {
@@ -443,13 +526,13 @@ body:has(dialog[open]) { overflow: hidden; }
   font-size: 13px; font-weight: 600; transition: background .15s, border-color .15s;
 }
 .all-days::after { content: ''; position: absolute; inset: -6px -4px; }
-.all-days:active { background: var(--moon-tint); border-color: var(--moon); }
-.all-days i { font-size: 14px; color: var(--moon); }
+.all-days:active { background: var(--moon-tint); border-color: var(--moon-text); }
+.all-days i { font-size: 14px; color: var(--moon-text); }
 .day-chip {
   height: 44px; min-width: 0; padding: 0; border-radius: var(--r-sm); border: 1px solid var(--rule); background: none;
   color: var(--ink-2); font-weight: 600; font-size: 15px; transition: border-color .15s, color .15s, background .15s;
 }
-.day-chip[aria-pressed="true"] { background: var(--moon-tint); border-color: var(--moon); color: var(--moon); }
+.day-chip[aria-pressed="true"] { background: var(--moon-tint); border-color: var(--moon-text); color: var(--moon-text); }
 .edit-row label.tg { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .edit-row label.tg input { width: 20px; height: 20px; flex: none; accent-color: var(--moon); }
 .edit-row .acts { display: flex; gap: var(--space-xs); justify-content: flex-end; }
@@ -466,6 +549,11 @@ body:has(dialog[open]) { overflow: hidden; }
 .seg .day-chip { font-size: 14px; }
 .share-opt { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; font-size: 14px; color: var(--ink-2); }
 .share-opt input { width: 20px; height: 20px; flex: none; accent-color: var(--moon); }
+/* مفتاح اختيار من ثلاثة (المظهر) */
+.mode-seg { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--rule); border-radius: 999px; background: var(--wash); }
+.mode-seg button { flex: 1 1 0; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 999px; background: none; color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 600; transition: background .15s, color .15s; }
+.mode-seg button[aria-checked="true"] { background: var(--moon); color: var(--moon-ink); }
+.mode-seg button:focus-visible { outline: 2px solid var(--moon-text); outline-offset: 2px; }
 #shareStatus { min-height: 1.4em; }
 .btn-row.share-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .share-acts .primary { grid-column: 1 / -1; }
@@ -482,7 +570,7 @@ body:has(dialog[open]) { overflow: hidden; }
   position: relative; z-index: 1; width: min(1120px, 100% - 24px); margin: var(--space-2xl) auto 0; padding-top: var(--space-lg);
   border-top: 1px solid var(--rule); display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); text-align: center;
 }
-.sign strong { font: 700 20px/1.4 var(--hand); color: var(--moon); }
+.sign strong { font: 700 20px/1.4 var(--hand); color: var(--moon-text); }
 .sign-links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: var(--space-lg); }
 .sign-links a {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ink-2); font-size: 13px;
@@ -509,7 +597,7 @@ body.locked .auth { display: grid; flex: 1; }
   height: 46px; border-radius: var(--r-sm); border: 1px solid var(--rule-strong); background: var(--wash); padding: 0 12px;
   font-size: 16px; color: var(--ink); width: 100%;
 }
-.af input:focus { border-color: var(--moon); outline: none; box-shadow: 0 0 0 1px var(--moon); }
+.af input:focus { border-color: var(--moon-text); outline: none; box-shadow: 0 0 0 1px var(--moon-text); }
 .auth-help { margin: -4px 0 0; font-size: 12px; color: var(--ink-2); }
 .auth-err {
   margin: 0; padding: 9px 12px; border-radius: var(--r-sm); font-size: 14px;
@@ -610,15 +698,15 @@ body.booting .boot { display: flex; justify-content: center; }
 
 /* ---------- hover: a mouse only, never a sticky state after a tap ---------- */
 @media (hover: hover) {
-  .icon-btn:hover, .today-btn:hover { border-color: var(--moon); }
+  .icon-btn:hover, .today-btn:hover { border-color: var(--moon-text); }
   .cb:hover::before { border-color: var(--pc); }
   .cb.s2:hover::before { border-color: var(--miss); }
-  .sm-btn:hover:not(:disabled), .btn:hover:not(:disabled) { border-color: var(--moon); }
+  .sm-btn:hover:not(:disabled), .btn:hover:not(:disabled) { border-color: var(--moon-text); }
   .sm-btn.danger:hover, .btn.sign-out:hover, .btn.danger:hover { border-color: var(--danger); color: var(--danger); }
   .btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
-  .btn.primary.danger:hover:not(:disabled) { color: var(--moon-ink); }
+  .btn.primary.danger:hover:not(:disabled) { color: var(--on-accent); }
   .link-btn:hover { text-decoration: underline; }
-  .sign-links a:hover { color: var(--moon); }
+  .sign-links a:hover { color: var(--moon-text); }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -654,8 +742,8 @@ a.btn { text-decoration: none; }
 .db-day small { font-size: 10px; }
 .db-day i { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: transparent; }
 .db-day.has i { background: var(--moon); }
-.db-day.today small { color: var(--moon); font-weight: 700; }
-.db-day[aria-pressed="true"]{ background: var(--moon-tint); border-color: var(--moon); color: var(--moon); }
+.db-day.today small { color: var(--moon-text); font-weight: 700; }
+.db-day[aria-pressed="true"]{ background: var(--moon-tint); border-color: var(--moon-text); color: var(--moon-text); }
 .daybook .seg .day-chip { height: 40px; font-size: 13px; }
 .db-body { margin-top: var(--space-md); }
 .db-hint, .db-total { margin: var(--space-sm) 0 0; color: var(--ink-2); font-size: 12px; }
@@ -669,7 +757,7 @@ a.btn { text-decoration: none; }
   border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash);
   font-family: inherit; font-size: 16px; line-height: 1.8; resize: vertical;
 }
-.db-notes:focus { outline: none; border-color: var(--moon); }
+.db-notes:focus { outline: none; border-color: var(--moon-text); }
 /* زر أصغر لإضافات قسم اليوم */
 .btn.compact { height: 36px; padding: 0 12px; font-size: 13px; gap: 6px; }
 
@@ -684,7 +772,7 @@ a.btn { text-decoration: none; }
   border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash);
   font-size: 16px; color-scheme: dark;
 }
-.db-log input:focus { outline: none; border-color: var(--moon); }
+.db-log input:focus { outline: none; border-color: var(--moon-text); }
 .db-log .db-what { order: 4; flex: 1 1 100%; }
 .db-log .sm-btn { order: 3; margin-inline-start: auto; height: 40px; min-width: 40px; }
 .db-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-md); }
@@ -699,9 +787,9 @@ a.btn { text-decoration: none; }
 .db-ghost-wrap { display: inline-flex; align-items: center; gap: var(--space-sm); }
 .db-ghost {
   display: flex; flex-direction: column; align-items: center; justify-content: center; width: 62px; height: 62px;
-  border: 1.5px dashed var(--moon-mare); border-radius: 50%; color: var(--moon); transition: border-color .15s, background .15s;
+  border: 1.5px dashed var(--moon-mare); border-radius: 50%; color: var(--moon-text); transition: border-color .15s, background .15s;
 }
-.db-ghost.on { border-style: solid; border-color: var(--moon); background: var(--moon-tint); }
+.db-ghost.on { border-style: solid; border-color: var(--moon-text); background: var(--moon-tint); }
 .db-g-add, .db-g-dur { background: none; border: 0; padding: 0; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
 .db-g-add { font-size: 18px; min-width: 32px; height: 26px; }
 .db-g-dur { font-size: 11px; color: var(--ink-2); min-width: 40px; height: 22px; }
@@ -714,7 +802,7 @@ a.btn { text-decoration: none; }
 .db-pick { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); padding: var(--space-sm); border: 1px solid var(--rule); border-radius: var(--r); background: var(--wash); }
 .db-preset { flex: 1 1 0; min-width: 44px; height: 38px; border-radius: var(--r-sm); border: 1px solid var(--rule); background: none; color: var(--ink); font-weight: 600; font-size: 14px; }
 .db-preset.sel { background: var(--moon); border-color: var(--moon); color: var(--moon-ink); }
-.db-pick.brk .db-preset.sel { background: var(--p-sobh); border-color: var(--p-sobh); }
+.db-pick.brk .db-preset.sel { background: var(--p-sobh); border-color: var(--p-sobh); color: var(--on-accent); }
 .db-sess { position: relative; display: inline-block; }
 .db-s {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -774,15 +862,15 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 @media (prefers-reduced-motion: no-preference) { main { transition: transform .18s ease-out, opacity .18s; } main.swiping { transition: none; } }
 
 /* جرس التذكير في سطر مستقل تحت صف البند */
-.sm-btn.bell.on { color: var(--moon); border-color: var(--moon); }
+.sm-btn.bell.on { color: var(--moon-text); border-color: var(--moon-text); }
 .rem-row .rem-time { height: 32px; padding: 0 6px; border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--ink); font-family: inherit; }
 
 /* Edit dialog actions panel: one primary, grouped secondary actions, danger last and isolated. */
 .act-group { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
 .act-label { margin: 6px 2px 0; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--ink-2); }
 .act-label.danger { color: var(--danger); }
-#addItem { height: 48px; background: var(--moon); color: var(--moon-ink); border-color: var(--moon); font-weight: 700; font-size: 15px; box-shadow: 0 6px 22px -8px rgba(242, 216, 154, .55); }
-.act-card { border: 1px solid var(--rule); border-radius: var(--r); background: rgba(22, 27, 41, .55); overflow: hidden; }
+#addItem { height: 48px; background: var(--moon); color: var(--moon-ink); border-color: var(--moon-text); font-weight: 700; font-size: 15px; box-shadow: 0 6px 22px -8px var(--moon-glow); }
+.act-card { border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface-card); overflow: hidden; }
 .act-card .btn { width: 100%; height: auto; min-height: 64px; justify-content: flex-start; gap: 12px; padding: 10px 14px; border: 0; border-radius: 0; background: transparent; white-space: normal; }
 .act-card .btn + .btn { border-top: 1px solid var(--rule); }
 .act-card .btn::after { content: ""; margin-inline-start: auto; width: 8px; height: 8px; border-left: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); opacity: .7; flex: none; }
@@ -790,7 +878,7 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .act-card.pair .btn { flex-direction: column; justify-content: center; gap: 6px; min-height: 84px; text-align: center; }
 .act-card.pair .btn::after { display: none; }
 .act-card.pair .btn + .btn { border-top: 0; border-inline-start: 1px solid var(--rule); }
-.act-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--moon-tint); color: var(--moon); font-size: 19px; }
+.act-ic { flex: none; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--moon-tint); color: var(--moon-text); font-size: 19px; }
 .act-t { display: flex; flex-direction: column; min-width: 0; text-align: start; line-height: 1.35; }
 .act-t b { font-weight: 600; font-size: 15px; color: var(--ink); }
 .act-t small { font-size: 12px; color: var(--ink-2); font-weight: 400; }
@@ -800,36 +888,36 @@ main.pager-anim, .pager-adj.pager-anim { transition: transform .22s ease; }
 .act-danger .btn { border-color: color-mix(in srgb, var(--danger) 60%, transparent); color: var(--danger); background: transparent; }
 
 /* ---------- add-item card (edit dialog) ---------- */
-.edit-row { padding: var(--space-md); margin-top: var(--space-sm); border: 1px solid var(--rule); border-radius: var(--r); background: rgba(22, 27, 41, .55); border-bottom-width: 1px; }
+.edit-row { padding: var(--space-md); margin-top: var(--space-sm); border: 1px solid var(--rule); border-radius: var(--r); background: var(--surface-card); border-bottom-width: 1px; }
 .edit-row .l1 { grid-template-columns: 30px minmax(0, 1fr); gap: 4px; align-items: center; }
 .period-pick { grid-column: 1 / -1; display: flex; gap: 5px; }
 .pchip {
   flex: 1 1 0; min-width: 0; height: 36px; padding: 0 4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--pc) 55%, transparent);
   background: none; color: var(--pc); font-weight: 600; font-size: 13px; transition: background .15s, color .15s;
 }
-.pchip[aria-pressed="true"] { background: var(--pc); color: var(--moon-ink); border-color: var(--pc); }
+.pchip[aria-pressed="true"] { background: var(--pc); color: var(--on-accent); border-color: var(--pc); }
 .days-sum {
   grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
   min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 0; background: var(--wash); color: var(--ink); font-size: 14px;
 }
 .days-sum .ds-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.days-sum b { color: var(--moon); font-weight: 700; }
+.days-sum b { color: var(--moon-text); font-weight: 700; }
 .days-sum > i { color: var(--ink-2); transition: transform .2s; }
 .days-sum[aria-expanded="true"] > i { transform: rotate(180deg); }
 .edit-row .days-pick[hidden], .edit-row .days-pick[hidden] * { display: none; }
 .edit-row .tools { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-xs); margin-top: 2px; }
 .sm-btn.track { display: inline-flex; gap: 7px; padding: 0 12px; width: auto; font-size: 13px; font-weight: 600; color: var(--ink-2); margin-inline-start: auto; }
 .sm-btn.track i { font-size: 20px; }
-.sm-btn.track.on { color: var(--moon); border-color: var(--moon); background: var(--moon-tint); }
+.sm-btn.track.on { color: var(--moon-text); border-color: var(--moon-text); background: var(--moon-tint); }
 .rem-chip { display: inline-flex; align-items: center; height: 34px; padding: 0 4px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--moon) 55%, transparent); background: var(--moon-tint); }
-.rem-chip .rem-time { height: 30px; padding: 0 6px; border: 0; background: none; color: var(--moon); font-weight: 700; font-size: 14px; font-family: inherit; }
+.rem-chip .rem-time { height: 30px; padding: 0 6px; border: 0; background: none; color: var(--moon-text); font-weight: 700; font-size: 14px; font-family: inherit; }
 .rem-chip .rem-time::-webkit-calendar-picker-indicator { display: none; }
-.grip { height: 44px; width: 30px; border: 0; background: none; color: color-mix(in srgb, var(--ink-2) 55%, transparent); font-size: 20px; display: grid; place-items: center; touch-action: none; cursor: grab; }
-.edit-row.lifted { position: relative; z-index: 5; border-color: var(--moon); background: oklch(.27 .03 268); box-shadow: 0 18px 34px rgba(0, 0, 0, .55); transform: scale(1.02); transition: none; pointer-events: none; }
+.grip { height: 44px; width: 30px; border: 0; background: none; color: var(--faint); font-size: 20px; display: grid; place-items: center; touch-action: none; cursor: grab; }
+.edit-row.lifted { position: relative; z-index: 5; border-color: var(--moon-text); background: var(--surface-lift); box-shadow: var(--shadow-pop); transform: scale(1.02); transition: none; pointer-events: none; }
 .edit-row.lifted > :not(.l1) { display: none; }
 .edit-row.lifted { padding-block: var(--space-sm); transform-origin: center top; }
-.edit-row.lifted .grip { color: var(--moon); opacity: 1; }
-.drop-line { height: 0; margin: 4px 0; border-top: 2px solid var(--moon); box-shadow: 0 0 12px color-mix(in srgb, var(--moon) 70%, transparent); position: relative; }
+.edit-row.lifted .grip { color: var(--moon-text); opacity: 1; }
+.drop-line { height: 0; margin: 4px 0; border-top: 2px solid var(--moon-text); box-shadow: 0 0 12px color-mix(in srgb, var(--moon) 70%, transparent); position: relative; }
 .drop-line::before { content: ""; position: absolute; inset-inline-start: -4px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--moon); }
 body.dragging { user-select: none; -webkit-user-select: none; }
 
@@ -840,7 +928,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   transition: background .15s, color .15s;
 }
 .period .p-add::before { content: ""; position: absolute; inset: -6px; }
-.period .p-add.on { background: var(--pc); color: var(--moon-ink); border-color: var(--pc); }
+.period .p-add.on { background: var(--pc); color: var(--on-accent); border-color: var(--pc); }
 .add-slot { margin: var(--space-lg) 0 var(--space-md); }
 .add-slot .edit-row { margin-top: 0; border-color: color-mix(in srgb, var(--pc) 70%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 14%, transparent); }
 .add-slot .edit-row .l1 { grid-template-columns: minmax(0, 1fr); }
@@ -851,7 +939,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .add-slot input[type=text].bad { border-color: var(--danger); }
 .add-card .acts { grid-column: 1 / -1; display: flex; gap: var(--space-sm); }
 .add-card .acts .btn { height: 48px; }
-.add-card .acts .btn.primary { flex: 1; background: var(--pc); border-color: var(--pc); color: var(--moon-ink); }
+.add-card .acts .btn.primary { flex: 1; background: var(--pc); border-color: var(--pc); color: var(--on-accent); }
 
 /* A period with no items is a quiet header: smaller and dimmer, still tappable and still in its colour. */
 .period.quiet { font-size: 14px; margin-top: var(--space-md); }

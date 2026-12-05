@@ -4,14 +4,14 @@
 // Same-origin files: network first (so a new deploy shows up right away), the saved copy when the network is
 // slow or gone. Anything from another origin: saved copy first, refreshed in the background.
 // Bump VERSION to drop every saved file.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const FILES = `mw-files-${VERSION}`;
 const CROSS_ORIGIN = `mw-cdn-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 4000;
 
 // Every module the page loads (test/client/offline.test.mjs checks this against index.html and public/js).
 const PRECACHE = [
-  '/', '/style.css', '/offline.css', '/icon.svg', '/manifest.webmanifest',
+  '/', '/style.css', '/offline.css', '/theme-init.js', '/icon.svg', '/manifest.webmanifest',
   '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/sounds/check.mp3', '/sounds/missed.mp3', '/sounds/celebrate.mp3',
   '/js/main.js', '/js/config.js', '/js/dates.js', '/js/gestures.js', '/js/day.js', '/js/moon.js', '/js/share.js', '/js/shareDay.js', '/js/week.js', '/js/api.js',
@@ -20,7 +20,7 @@ const PRECACHE = [
   '/js/offline/register.js', '/js/offline/window.js',
   '/js/ui/pushSettings.js', '/js/ui/auth.js', '/js/ui/backup.js', '/js/ui/boot.js', '/js/ui/confetti.js', '/js/ui/connection.js', '/js/ui/daybook.js',
   '/js/ui/dialogs.js', '/js/ui/edit.js', '/js/ui/itemCard.js', '/js/ui/grid.js', '/js/ui/nav.js', '/js/ui/share.js',
-  '/js/ui/shareCanvas.js', '/js/ui/shareDayCanvas.js', '/js/ui/shareDraw.js', '/js/ui/status.js', '/js/ui/summary.js',
+  '/js/ui/shareCanvas.js', '/js/ui/shareDayCanvas.js', '/js/ui/shareDraw.js', '/js/ui/status.js', '/js/ui/summary.js', '/js/ui/theme.js',
   // Self-hosted fonts and icon fonts (public/fonts/).
   '/fonts/Phosphor-Bold.woff2', '/fonts/Phosphor.woff2', '/fonts/aref-ruqaa-400-arabic.woff2',
   '/fonts/aref-ruqaa-400-latin-ext.woff2', '/fonts/aref-ruqaa-400-latin.woff2',

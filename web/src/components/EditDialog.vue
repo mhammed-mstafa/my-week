@@ -6,6 +6,7 @@ import {
 import { ask, say, useSwipeClose } from '@/lib/dialogs.js';
 import { createBackup } from '@/lib/backup.js';
 import { sound } from '@/lib/sound.js';
+import { THEME_CHOICES as themeChoices } from '@legacy/ui/theme.js';
 import { useSession } from '@/stores/session.js';
 
 const session = useSession();
@@ -17,6 +18,11 @@ const resetBtn = ref(null);
 const importFile = ref(null);
 const busy = ref(false);
 const soundOn = ref(sound.isEnabled());
+const themePref = ref(window.mwTheme ? window.mwTheme.get() : 'system');
+function pickTheme(key) {
+  if (window.mwTheme) window.mwTheme.set(key);
+  themePref.value = key;
+}
 const weekKey = ref(nb.cur); // fixed while the dialog is open: a background refresh must not move it
 const applying = ref(false);
 useSwipeClose(dlg);
@@ -107,6 +113,10 @@ const periods = Object.entries(PERIODS);
         <button id="logoutBtn" class="btn sign-out" @click="session.signOut">خروج <i class="ph ph-sign-out" /></button>
       </div>
       <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/v2/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
+      <h4>المظهر</h4>
+      <div id="themeSwitch" class="mode-seg" role="radiogroup" aria-label="المظهر">
+        <button v-for="[key, label, icon] in themeChoices" :key="key" type="button" role="radio" :data-theme-pref="key" :aria-checked="themePref === key" @click="pickTheme(key)"><i :class="'ph ph-' + icon" /> {{ label }}</button>
+      </div>
       <h4>الصوت</h4>
       <label class="share-opt"><input id="soundToggle" v-model="soundOn" type="checkbox" @change="setSound"> المؤثرات الصوتية</label>
       <h4>المهام (تظهر كصفوف في الشبكة)</h4>

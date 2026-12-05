@@ -23,8 +23,10 @@ import { createNav } from './ui/nav.js';
 import { createShare } from './ui/share.js';
 import { flashSaved, renderBanner } from './ui/status.js';
 import { createSummary } from './ui/summary.js';
+import { initThemeSwitch } from './ui/theme.js';
 
 initDialogs();
+initThemeSwitch();
 
 const sound = createSound();
 // Browsers only start audio after a tap: unlock on the first one.

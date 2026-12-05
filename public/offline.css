@@ -13,15 +13,15 @@
   padding: 8px 16px;
   border-radius: 999px;
   font: 600 14px/1.4 'Cairo', system-ui, sans-serif;
-  color: oklch(.95 .015 90);
-  background: oklch(.27 .03 268);
-  border: 1px solid oklch(.88 .03 265 / .3);
-  box-shadow: 0 6px 24px oklch(0 0 0 / .35);
+  color: var(--ink);
+  background: var(--surface-lift);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-toast);
   pointer-events: none;
 }
 .conn[hidden] { display: none; }
-.conn[data-state="offline"] i { color: oklch(.78 .13 65); }
-.conn[data-state="reconnected"] { color: oklch(.2 .03 268); background: oklch(.89 .085 88); border-color: transparent; }
+.conn[data-state="offline"] i { color: var(--offline-ic); }
+.conn[data-state="reconnected"] { color: var(--moon-ink); background: var(--moon); border-color: transparent; }
 @media (prefers-reduced-motion: no-preference) {
   .conn { animation: conn-in .2s ease-out; }
   @keyframes conn-in { from { opacity: 0; transform: translateY(8px); } }

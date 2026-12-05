@@ -10,7 +10,7 @@ const out = join(publicDir, 'v2');
 
 const walk = dir => readdirSync(dir).flatMap(f => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 const built = walk(out).filter(f => !f.endsWith('sw.js')).map(f => '/v2/' + relative(out, f).split('\\').join('/'));
-const shared = ['/style.css', '/offline.css', '/admin.css', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
+const shared = ['/style.css', '/offline.css', '/admin.css', '/theme-init.js', '/icon.svg', '/icon-180.png', '/icon-192.png', '/icon-512.png',
   '/sounds/check.mp3', '/sounds/missed.mp3', '/sounds/celebrate.mp3',
   ...walk(join(publicDir, 'fonts')).map(f => '/fonts/' + relative(join(publicDir, 'fonts'), f).split('\\').join('/'))];
 const precache = ['/v2/', ...built.filter(p => p !== '/v2/index.html'), ...shared].sort();

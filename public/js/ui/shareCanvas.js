@@ -1,6 +1,6 @@
 // Paints the week picture on a canvas. The model and the positions come from share.js; nothing here decides content.
 import { layoutFor, moreText } from '../share.js';
-import { C, HAND, L, M, UI, W, background, cell, columns, font, line, logo, moon, text, width } from './shareDraw.js';
+import { C, HAND, L, M, UI, W, background, cell, columns, font, line, logo, moon, text, usePalette, width } from './shareDraw.js';
 
 // Centred on the page: the logo and name as one unit, the notebook's owner under it, then the dates.
 function header(ctx, model, y) {
@@ -9,7 +9,7 @@ function header(ctx, model, y) {
   const titleW = width(ctx, 'أسبوعي', titleF);
   const right = (W + size + gap + titleW) / 2;
   logo(ctx, right - size, y, size);
-  text(ctx, 'أسبوعي', right - size - gap - titleW / 2, y + size / 2, { f: titleF, color: C.moon, align: 'center' });
+  text(ctx, 'أسبوعي', right - size - gap - titleW / 2, y + size / 2, { f: titleF, color: C.moonText, align: 'center' });
   const byline = model.userName ? `دفتر ${model.userName}` : 'دفتر العادات والبدايات';
   text(ctx, byline, W / 2, y + size + 34, {
     f: font(model.userName ? 600 : 500, 28, UI), color: C.ink2, align: 'center', maxW: W - 2 * M,
@@ -28,7 +28,7 @@ function summary(ctx, model, y) {
   const right = (W + 2 * r + gap + textW) / 2; // the moon's right edge
   moon(ctx, right - r, cy, r, model.ratio, true);
   const mid = right - 2 * r - gap - textW / 2;
-  text(ctx, `${model.percent}%`, mid, y + 66, { f: pctF, color: C.moon, align: 'center', maxW: textW });
+  text(ctx, `${model.percent}%`, mid, y + 66, { f: pctF, color: C.moonText, align: 'center', maxW: textW });
   text(ctx, model.title, mid, y + 140, { f: titleF, color: C.ink, align: 'center', maxW: textW });
   text(ctx, model.subtitle, mid, y + 190, { f: subF, color: C.ink2, align: 'center', maxW: textW });
 }
@@ -47,7 +47,7 @@ function rows(ctx, model, lay) {
 
   model.bars.forEach((bar, i) => {
     const today = i === model.todayIdx;
-    text(ctx, bar.label, dayX(i), y.dayHead + 26, { f: font(700, 30, UI), color: today ? C.moon : C.ink, align: 'center' });
+    text(ctx, bar.label, dayX(i), y.dayHead + 26, { f: font(700, 30, UI), color: today ? C.moonText : C.ink, align: 'center' });
     text(ctx, bar.date, dayX(i), y.dayHead + 54, { f: font(500, 22, UI), color: C.ink2, align: 'center' });
   });
   line(ctx, M, W - M, y.rows, C.ruleStrong);
@@ -92,17 +92,18 @@ function rhythm(ctx, model, lay) {
     const cx = dayX(i), today = i === model.todayIdx;
     if (bar.show && bar.count) text(ctx, bar.count, cx, top + 20, { f: font(600, 24, UI), color: C.ink2, align: 'center' });
     moon(ctx, cx, top + 62, 28, bar.ratio, false);
-    text(ctx, bar.label, cx, top + 112, { f: font(600, 26, UI), color: today ? C.moon : C.ink2, align: 'center' });
+    text(ctx, bar.label, cx, top + 112, { f: font(600, 26, UI), color: today ? C.moonText : C.ink2, align: 'center' });
   });
   if (lay.stats) {
     const sy = top + L.bars + L.stat / 2, half = (W - 2 * M) / 2 - 12;
-    if (model.best) text(ctx, `الأقوى: ${model.best}`, W - M, sy, { f: font(600, 27, UI), color: C.moon, maxW: half });
+    if (model.best) text(ctx, `الأقوى: ${model.best}`, W - M, sy, { f: font(600, 27, UI), color: C.moonText, maxW: half });
     if (model.worst) text(ctx, `يحتاج عناية: ${model.worst}`, M, sy, { f: font(500, 27, UI), color: C.ink2, align: 'left', maxW: half });
   }
 }
 
 // Sizes the canvas and paints the whole picture. Returns the layout that was used.
-export function drawShare(canvas, model, sizeKey, notes) {
+export function drawShare(canvas, model, sizeKey, notes, mode) {
+  usePalette(mode);
   const lay = layoutFor(model, sizeKey, notes);
   canvas.width = lay.W;
   canvas.height = lay.H;
