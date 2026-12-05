@@ -115,7 +115,7 @@ export const SHARE = {
       ink: 'oklch(.24 .04 258)',
       ink2: 'oklch(.43 .04 258)',
       moon: 'oklch(.84 .12 85)',
-      moonText: 'oklch(.5 .1 80)',
+      moonText: 'oklch(.44 .1 80)',
       moonInk: 'oklch(.2 .03 268)',
       onAccent: 'oklch(.99 .005 235)',
       moonDark: 'oklch(.8 .035 250)',
@@ -124,7 +124,7 @@ export const SHARE = {
       miss: 'oklch(.52 .03 265)',
       missFill: 'oklch(.52 .03 265 / .16)',
       periods: {
-        sobh: 'oklch(.5 .12 235)', dhuhr: 'oklch(.5 .11 95)', asr: 'oklch(.52 .14 60)',
+        sobh: 'oklch(.5 .12 235)', dhuhr: 'oklch(.48 .11 95)', asr: 'oklch(.52 .14 60)',
         maghrib: 'oklch(.52 .16 30)', isha: 'oklch(.5 .13 285)',
       },
     },
