@@ -71,3 +71,115 @@ for (const [name, t] of Object.entries(MODES)) {
 }
 
 if (process.env.SHOW_CONTRAST) for (const [n, t] of Object.entries(MODES)) console.log(n, PERIODS.map(k => k + ' ' + contrast(t[k], t['--bg'], t).toFixed(1) + '/' + contrast(t['--on-accent'], t[k], t).toFixed(1)).join('  '), 'ink2', contrast(t['--ink-2'], t['--bg'], t).toFixed(1), 'moontext', contrast(t['--moon-text'], t['--bg'], t).toFixed(1));
+
+// ---------- the switch: public/theme-init.js run against fake browser objects ----------
+import vm from 'node:vm';
+import { initThemeSwitch, renderThemeSwitch, THEME_CHOICES } from '../../public/js/ui/theme.js';
+
+const initSrc = readFileSync(new URL('../../public/theme-init.js', import.meta.url), 'utf8');
+
+function boot({ stored, systemDark = true, noMatchMedia = false, brokenStorage = false } = {}) {
+  const attrs = {}, meta = { content: '#0f1320', setAttribute(k, v) { this.content = v; } };
+  const store = new Map(stored ? [['mw-theme', stored]] : []);
+  const mqListeners = [], winListeners = {}, events = [];
+  const mq = { matches: systemDark, addEventListener: (_, f) => mqListeners.push(f) };
+  const win = {
+    document: { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: k => attrs[k] }, querySelector: () => meta, dispatchEvent: e => events.push(e.detail) },
+    localStorage: brokenStorage ? { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } }
+      : { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) },
+    addEventListener: (n, f) => { winListeners[n] = f; },
+    CustomEvent: class { constructor(t, o) { this.detail = o.detail; } },
+  };
+  win.window = win;
+  if (!noMatchMedia) win.matchMedia = () => mq;
+  win.CustomEvent = win.CustomEvent;
+  vm.runInNewContext(initSrc, new Proxy(win, { get: (t, k) => (k in t ? t[k] : undefined) }));
+  return { attrs, meta, store, events, theme: win.mwTheme, flipSystem(dark) { mq.matches = dark; mqListeners.forEach(f => f()); }, winListeners };
+}
+
+test('switch: no preference follows the system, dark and light', () => {
+  assert.equal(boot({ systemDark: true }).attrs['data-theme'], 'dark');
+  assert.equal(boot({ systemDark: false }).attrs['data-theme'], 'light');
+  assert.equal(boot({ systemDark: false }).theme.get(), 'system');
+});
+
+test('switch: a browser that cannot report its mode keeps the original dark look', () => {
+  assert.equal(boot({ noMatchMedia: true }).attrs['data-theme'], 'dark');
+});
+
+test('switch: a saved light or dark choice beats the system', () => {
+  assert.equal(boot({ stored: 'light', systemDark: true }).attrs['data-theme'], 'light');
+  assert.equal(boot({ stored: 'dark', systemDark: false }).attrs['data-theme'], 'dark');
+});
+
+test('switch: a junk saved value is ignored', () => {
+  const b = boot({ stored: 'purple', systemDark: false });
+  assert.equal(b.theme.get(), 'system');
+  assert.equal(b.attrs['data-theme'], 'light');
+});
+
+test('switch: set() saves the choice, applies it at once, updates theme-color and announces it', () => {
+  const b = boot({ systemDark: true });
+  b.theme.set('light');
+  assert.equal(b.store.get('mw-theme'), 'light');
+  assert.equal(b.attrs['data-theme'], 'light');
+  assert.equal(b.meta.content, '#e8f3fc');
+  assert.deepEqual({ ...b.events.at(-1) }, { pref: 'light', mode: 'light' });
+  b.theme.set('system');
+  assert.equal(b.store.has('mw-theme'), false, 'back to system forgets the choice');
+  assert.equal(b.attrs['data-theme'], 'dark');
+  assert.equal(b.meta.content, '#0f1320');
+  b.theme.set('nonsense');
+  assert.equal(b.attrs['data-theme'], 'dark', 'an unknown choice changes nothing');
+});
+
+test('switch: while on system the page follows the phone live; a fixed choice does not', () => {
+  const sys = boot({ systemDark: true });
+  sys.flipSystem(false);
+  assert.equal(sys.attrs['data-theme'], 'light');
+  const fixed = boot({ stored: 'dark', systemDark: true });
+  fixed.flipSystem(false);
+  assert.equal(fixed.attrs['data-theme'], 'dark');
+});
+
+test('switch: blocked storage still works for the visit', () => {
+  const b = boot({ brokenStorage: true, systemDark: false });
+  assert.equal(b.attrs['data-theme'], 'light');
+  assert.doesNotThrow(() => b.theme.set('dark'));
+});
+
+test('switch: another tab changing the choice is picked up', () => {
+  const b = boot({ systemDark: true });
+  b.store.set('mw-theme', 'light');
+  b.winListeners.storage({ key: 'mw-theme' });
+  assert.equal(b.attrs['data-theme'], 'light');
+});
+
+test('switch: theme-color in the script matches the page background tokens', () => {
+  const colors = /COLORS = \{ dark: '(#\w+)', light: '(#\w+)' \}/.exec(initSrc);
+  assert.equal(colors[1], dark['--theme-color']);
+  assert.equal(colors[2], light['--theme-color']);
+  for (const f of ['public/index.html', 'public/admin.html', 'web/index.html']) {
+    const html = readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
+    assert.ok(html.indexOf('theme-init.js') > 0 && html.indexOf('theme-init.js') < html.indexOf('style.css'), `${f} loads theme-init.js before the stylesheet`);
+  }
+});
+
+test('switch UI: the dialog buttons show and change the choice', () => {
+  const buttons = THEME_CHOICES.map(([key]) => ({ dataset: { themePref: key }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }));
+  let clicked, pref = 'system';
+  const group = {
+    querySelectorAll: () => buttons,
+    addEventListener: (_, f) => { clicked = f; },
+  };
+  const theme = { get: () => pref, set: p => { pref = p; } };
+  initThemeSwitch(theme, group);
+  assert.deepEqual(buttons.map(b => b.attrs['aria-checked']), ['true', 'false', 'false']);
+  clicked({ target: { closest: () => buttons[2] } });
+  assert.equal(pref, 'dark');
+  assert.deepEqual(buttons.map(b => b.attrs['aria-checked']), ['false', 'false', 'true']);
+  clicked({ target: { closest: () => null } });
+  assert.equal(pref, 'dark', 'a tap outside the buttons does nothing');
+  renderThemeSwitch(group, 'light');
+  assert.equal(buttons[1].attrs['aria-checked'], 'true');
+});

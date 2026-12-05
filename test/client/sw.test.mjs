@@ -73,13 +73,13 @@ test('offline page loads fall back to the saved start page', async () => {
 test('install keeps going when one file is missing, and activate removes old caches', async () => {
   const sw = load({ fetchImpl: async url => (url.endsWith('/icon-512.png') ? new Response('', { status: 404 }) : new Response('ok', { status: 200 })) });
   await sw.run('install', {});
-  const files = [...sw.store.get('mw-files-v4').keys()];
+  const files = [...sw.store.get('mw-files-v5').keys()];
   assert.ok(files.length > 10);
   assert.ok(!files.some(u => u.endsWith('icon-512.png')));
   sw.store.set('mw-files-v0', new Map());
   await sw.run('activate', {});
   assert.ok(!sw.store.has('mw-files-v0'));
-  assert.ok(sw.store.has('mw-files-v4'));
+  assert.ok(sw.store.has('mw-files-v5'));
 });
 
 test('the precache list covers every module and every preloaded file', () => {
@@ -118,9 +118,9 @@ test('a warm message fills in files a failed install left out, and keeps what is
   const sw = load({ fetchImpl: async url => (broken && url.endsWith('/fonts/Phosphor.woff2') ? new Response('', { status: 404 }) : new Response('ok', { status: 200 })) });
   await sw.run('install', {});
   const url = 'https://app.test/fonts/Phosphor.woff2';
-  assert.ok(!sw.store.get('mw-files-v4').has(url));
+  assert.ok(!sw.store.get('mw-files-v5').has(url));
   broken = false;
   await sw.run('message', { data: { type: 'warm' } });
-  assert.ok(sw.store.get('mw-files-v4').has(url));
+  assert.ok(sw.store.get('mw-files-v5').has(url));
   await sw.run('message', { data: { type: 'other' } }).catch(() => {});
 });

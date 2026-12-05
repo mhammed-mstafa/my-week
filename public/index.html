@@ -6,6 +6,7 @@
 <title>أسبوعي</title>
 <meta name="description" content="دفتر العادات والبدايات: أسبوعك خانةً خانة، حتى يكتمل البدر.">
 <meta name="theme-color" content="#0f1320">
+<script src="theme-init.js"></script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="أسبوعي">
 <link rel="icon" sizes="any" href="favicon.ico">
@@ -58,6 +59,7 @@
 <link rel="modulepreload" href="js/ui/shareDraw.js">
 <link rel="modulepreload" href="js/ui/status.js">
 <link rel="modulepreload" href="js/ui/summary.js">
+<link rel="modulepreload" href="js/ui/theme.js">
 </head>
 <body class="booting">
 <svg hidden>
@@ -180,6 +182,12 @@
       <button class="btn sign-out" id="logoutBtn">خروج <i class="ph ph-sign-out"></i></button>
     </div>
     <a class="btn" id="adminLink" href="admin.html" hidden><i class="ph ph-shield-check"></i> لوحة تحكم الأدمن</a>
+    <h4>المظهر</h4>
+    <div class="seg" id="themeSwitch" role="radiogroup" aria-label="المظهر">
+      <button type="button" role="radio" data-theme-pref="system" aria-checked="true"><i class="ph ph-circle-half"></i> تلقائي</button>
+      <button type="button" role="radio" data-theme-pref="light" aria-checked="false"><i class="ph ph-sun-horizon"></i> فاتح</button>
+      <button type="button" role="radio" data-theme-pref="dark" aria-checked="false"><i class="ph ph-moon-stars"></i> غامق</button>
+    </div>
     <h4>الصوت</h4>
     <label class="share-opt"><input type="checkbox" id="soundToggle" checked> المؤثرات الصوتية</label>
     <div class="act-group">
