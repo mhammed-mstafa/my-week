@@ -183,3 +183,17 @@ test('switch UI: the dialog buttons show and change the choice', () => {
   renderThemeSwitch(group, 'light');
   assert.equal(buttons[1].attrs['aria-checked'], 'true');
 });
+
+// ---------- no colour is written by hand outside the token blocks ----------
+import { readdirSync } from 'node:fs';
+
+test('stylesheets use colour tokens only: no literal colour outside the two token blocks', () => {
+  const strip = text => text.replace(/\/\*[\s\S]*?\*\//g, '');
+  const lit = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(/;
+  const bad = [];
+  const scan = (name, text) => text.split('\n').forEach((line, i) => { if (lit.test(line)) bad.push(`${name}:${i + 1}: ${line.trim().slice(0, 80)}`); });
+  const tokenEnd = css.indexOf('/* ---------- base ---------- */');
+  scan('style.css', strip(css.slice(tokenEnd)).replace(/rgb\(var\(--star-rgb\)[^)]*\)\)\)/g, '').replace(/transparent 99%, #000 100%/g, ''));
+  for (const f of ['public/admin.css', 'public/offline.css', 'web/src/v2.css', 'web/src/admin.css']) scan(f, strip(readFileSync(new URL('../../' + f, import.meta.url), 'utf8')));
+  assert.deepEqual(bad, []);
+});

@@ -114,7 +114,7 @@ const periods = Object.entries(PERIODS);
       </div>
       <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/v2/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
       <h4>المظهر</h4>
-      <div id="themeSwitch" class="seg" role="radiogroup" aria-label="المظهر">
+      <div id="themeSwitch" class="mode-seg" role="radiogroup" aria-label="المظهر">
         <button v-for="[key, label, icon] in themeChoices" :key="key" type="button" role="radio" :data-theme-pref="key" :aria-checked="themePref === key" @click="pickTheme(key)"><i :class="'ph ph-' + icon" /> {{ label }}</button>
       </div>
       <h4>الصوت</h4>
