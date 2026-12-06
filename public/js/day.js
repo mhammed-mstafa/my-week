@@ -140,6 +140,33 @@ export const logMinutes = rows =>
 // 95 -> "1:35"
 export const formatDuration = min => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
 
+// ---- words for a length of time ----
+// The total of the day reads as words, not digits: "٣ ساعات و٥٠ دقيقة". The app's numbers are Arabic-Indic here
+// because this line is prose, while the times themselves stay as the phone writes them (05:30 AM).
+const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+export const arNumber = n => String(n).replace(/\d/g, d => AR_DIGITS[+d]);
+// Arabic counts by the last two digits: 3–10 take the plural, 11 and up go back to the singular.
+const count = (n, few, many) => { const t = n % 100; return t >= 3 && t <= 10 ? few : many; };
+const hoursWords = n => (n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${arNumber(n)} ${count(n, 'ساعات', 'ساعة')}`);
+const minutesWords = n => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : `${arNumber(n)} ${count(n, 'دقائق', 'دقيقة')}`);
+// 230 -> "٣ ساعات و٥٠ دقيقة"; 46 -> "٤٦ دقيقة"; 300 -> "٥ ساعات"; 0 -> "٠ دقيقة"
+export function durationWords(total) {
+  const m = Math.max(0, Math.round(Number(total) || 0));
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return minutesWords(r);
+  const head = hoursWords(h);
+  return r ? `${head} و${minutesWords(r)}` : head;
+}
+// The empty minutes between each period and the one before it (0 when they touch or overlap).
+export function logGaps(rows) {
+  return rows.slice(1).map((r, i) => {
+    const end = toMinutes(rows[i].e), start = toMinutes(r.s);
+    return end !== null && start !== null && start > end ? start - end : 0;
+  });
+}
+// A note is one bullet per line; blank lines are not bullets.
+export const noteLines = text => String(text == null ? '' : text).split('\n').map(line => line.trim()).filter(Boolean);
+
 // ---- work sessions ----
 
 export const isSession = r => r.k !== 'b';

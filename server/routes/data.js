@@ -2,7 +2,7 @@ const express = require('express');
 const Settings = require('../models/Settings');
 const Week = require('../models/Week');
 const { requireAuth } = require('../middleware/auth');
-const { isWeekKey, cleanItems, cleanWeek, weekFieldPaths, parseKeys, isObj } = require('../validate');
+const { isWeekKey, cleanItems, cleanWeek, cleanGoal, weekFieldPaths, parseKeys, isObj } = require('../validate');
 const { WEEK_FIELDS, weeksByKey } = require('../serializers');
 const { loadWeeks } = require('../weeks');
 const { MAX_WEEKS_PER_SAVE, MAX_IMPORT_WEEKS } = require('../limits');
@@ -46,12 +46,17 @@ router.post('/apply-forward', async (req, res) => {
 
 // Delta save: only the rows and/or the fields of the weeks that changed.
 router.put('/', async (req, res) => {
-  const { items, weeks } = req.body;
+  const { items, weeks, goal } = req.body;
   const ops = [];
   let cleanedItems = null;
   if (items !== undefined) {
     cleanedItems = cleanItems(items);
     if (!cleanedItems) return res.status(400).json({ error: 'بيانات غير صالحة' });
+  }
+  let cleanedGoal = null;
+  if (goal !== undefined) {
+    cleanedGoal = cleanGoal(goal);
+    if (cleanedGoal === null) return res.status(400).json({ error: 'بيانات غير صالحة' });
   }
   if (weeks !== undefined) {
     if (!isObj(weeks)) return res.status(400).json({ error: 'بيانات غير صالحة' });
@@ -64,8 +69,16 @@ router.put('/', async (req, res) => {
       if (Object.keys(set).length) ops.push(fieldOp(req.userId, key, set));
     }
   }
+  const settingsSet = {};
+  if (cleanedItems) settingsSet.items = cleanedItems;
+  if (cleanedGoal) settingsSet.goal = cleanedGoal;
   await Promise.all([
-    cleanedItems && Settings.updateOne({ userId: req.userId }, { $set: { items: cleanedItems } }, { upsert: true }),
+    // A goal saved before the notebook's rows ever were still needs a valid document, hence the empty items.
+    Object.keys(settingsSet).length && Settings.updateOne(
+      { userId: req.userId },
+      { $set: settingsSet, $setOnInsert: { items: [] } },
+      { upsert: true },
+    ),
     ops.length && Week.bulkWrite(ops, { ordered: false }),
   ]);
   res.json({ ok: true });

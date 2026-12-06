@@ -37,10 +37,16 @@ export const LIMITS = {
   MAX_WEEKS_PER_SAVE: 20,
   MAX_DAY_NOTES: 5000,
   MAX_LOG_ROWS: 30,
-  MAX_LOG_TEXT: 100,
+  MAX_LOG_TEXT: 300,
   MAX_SESSIONS: 40,
   MAX_SESSION_MIN: 240,
+  // The daily goal of the time log, in minutes (the setting defaults to five hours).
+  MAX_DAY_GOAL: 1440,
+  DEFAULT_DAY_GOAL: 300,
 };
+
+// The time log's daily goal for an account that never changed it (five hours).
+export const DEFAULT_DAY_GOAL = LIMITS.DEFAULT_DAY_GOAL;
 
 export const TIMING = {
   SAVE_DEBOUNCE_MS: 600,
@@ -139,4 +145,6 @@ export const MESSAGES = {
   GENERIC_ERROR: 'حدث خطأ، حاول مرة أخرى',
   SESSION_EXPIRED: 'انتهت الجلسة، سجّل الدخول مجددًا',
   BAD_FILE: 'الملف غير صالح.',
+  LOG_DELETED: 'تم حذف الفترة',
+  UNDO: 'تراجع',
 };

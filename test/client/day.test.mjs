@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import {
-  BOX, BOX_DONE, BULLET, addToList, checkLogEdit, continueList, dayOf, daySummary, defaultDay, ensureDay, formatDuration,
+  BOX, BOX_DONE, BULLET, addToList, checkLogEdit, continueList, dayOf, daySummary, defaultDay, durationWords, ensureDay, formatDuration,
+  logGaps, noteLines,
   groupSessions, logError, logMinutes, newBreak, newLogRow, newSession, parseMinutes, sessionStats, toggleMark, toggleSession, toggleTick,
 } from '../../public/js/day.js';
 import { LIMITS } from '../../public/js/config.js';
@@ -70,6 +71,30 @@ test('notes: Enter continues a list, a ticked box continues as an empty box, an 
   assert.equal(continueList('plain', 5), null);
   // Enter in the middle of the mark itself is a normal newline.
   assert.equal(continueList('• one', 1), null);
+});
+
+test('the total reads in words: hours, minutes, and the Arabic counts that go with each', () => {
+  assert.equal(durationWords(230), '٣ ساعات و٥٠ دقيقة');
+  assert.equal(durationWords(46), '٤٦ دقيقة');
+  assert.equal(durationWords(300), '٥ ساعات');
+  assert.equal(durationWords(45), '٤٥ دقيقة');
+  assert.equal(durationWords(60), 'ساعة');
+  assert.equal(durationWords(120), 'ساعتين');
+  assert.equal(durationWords(61), 'ساعة ودقيقة');
+  assert.equal(durationWords(0), '٠ دقيقة');
+  assert.equal(durationWords(12 * 60), '١٢ ساعة');
+});
+
+test('the gaps between periods are the empty minutes between one end and the next start', () => {
+  const rows = [{ s: '05:30', e: '06:16' }, { s: '07:01', e: '08:00' }, { s: '08:00', e: '09:00' }, { s: '08:30', e: '09:00' }, { s: '', e: '' }];
+  assert.deepEqual(logGaps(rows), [45, 0, 0, 0]);
+  assert.deepEqual(logGaps([]), []);
+});
+
+test('a note is one bullet per non-empty line', () => {
+  assert.deepEqual(noteLines('قهوة\n\nرياضة \n'), ['قهوة', 'رياضة']);
+  assert.deepEqual(noteLines(''), []);
+  assert.deepEqual(noteLines(null), []);
 });
 
 test('time log: the end must be after the start, and a row cannot start before the previous one ends', () => {

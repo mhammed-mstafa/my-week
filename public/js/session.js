@@ -1,5 +1,6 @@
 // Getting from "signed in" to a notebook on screen.
 import { fetchSession, importNotebook } from './api.js';
+import { DEFAULT_DAY_GOAL } from './config.js';
 import { prevKey, todayKey } from './dates.js';
 import { startNotebook } from './store.js';
 import { ask, say } from './ui/dialogs.js';
@@ -31,6 +32,7 @@ export function createSession({ store, sync, onReady, localdb }) {
     const session = await fetchSession(keys);
     sync.adoptSession(keys);
     store.user = session.user;
+    store.goal = session.goal > 0 ? session.goal : DEFAULT_DAY_GOAL;
     store.state = { weeks: session.weeks };
     return session;
   }

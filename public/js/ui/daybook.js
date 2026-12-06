@@ -4,15 +4,18 @@
 import { BREAK_DEFAULT_MIN, BREAK_STEP_MIN, DAY_TYPES, DAYS, DAYS_SHORT, LIMITS, MESSAGES, SESSION_DEFAULT_MIN, SESSION_STEP_MIN } from '../config.js';
 import { addDays, fromKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
-import { ensureWeek, weekOf } from '../store.js';
+import { ensureWeek, goalMinutes, weekOf } from '../store.js';
 import {
-  BOX, BULLET, LOG_ERRORS, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, ensureDay,
-  formatDuration, groupSessions, isDayType, logMinutes, newBreak, newLogRow, newSession, parseMinutes, sessionStats,
-  toggleMark, toggleSession, toggleTick,
+  BOX, BULLET, LOG_ERRORS, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, durationWords, ensureDay,
+  formatDuration, groupSessions, isDayType, logGaps, logMinutes, newBreak, newLogRow, newSession, noteLines, parseMinutes,
+  sessionStats, toggleMark, toggleSession, toggleTick,
 } from '../day.js';
 import { elapsedDays, todayIndexIn } from '../week.js';
 
 const ERROR_MS = 4000;
+const UNDO_MS = 6000;
+// A note longer than this shows its first lines and a "عرض المزيد" line.
+const NOTE_PREVIEW = 3;
 const PRESETS = { s: [15, 25, 45, 60, 90], b: [5, 10, 15, 20] };
 // The up/down arrows move the pending session by five minutes, the pending break by one.
 const STEP = { s: SESSION_STEP_MIN, b: BREAK_STEP_MIN };
@@ -23,6 +26,11 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
   // The minutes of the next session / break, and which ready-made list is open ('s', 'b' or null).
   const pend = { s: SESSION_DEFAULT_MIN, b: BREAK_DEFAULT_MIN };
   let pick = null;
+  // Which time row has its ⋮ menu open, which note is being typed in, and which long notes are unfolded.
+  let menu = null, typing = null;
+  const unfolded = new Set();
+  // The last deleted time row, kept for the undo button until the toast goes away.
+  let undoRow = null, undoAt = 0, undoTimer = 0, toast = null;
 
   const week = () => weekOf(store, store.cur);
   const view = () => dayOf(week(), selected);
@@ -54,19 +62,60 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     </div>
     <textarea class="db-notes" data-n rows="9" maxlength="${LIMITS.MAX_DAY_NOTES}" placeholder="اكتب ملاحظات يومك هنا…" aria-label="ملاحظات اليوم">${esc(day.n)}</textarea>`;
 
-  const logRowHtml = (r, i) => `<div class="db-log" data-i="${i}">
-      <label><span>من</span><input type="time" data-f="s" value="${esc(r.s || '')}" aria-label="وقت البداية"></label>
-      <label><span>إلى</span><input type="time" data-f="e" value="${esc(r.e || '')}" aria-label="وقت النهاية"></label>
-      <input type="text" class="db-what" data-f="x" maxlength="${LIMITS.MAX_LOG_TEXT}" value="${esc(r.x || '')}" placeholder="ماذا فعلت؟" aria-label="ماذا فعلت">
-      <button type="button" class="sm-btn" data-act="del-log" aria-label="حذف الفترة"><i class="ph ph-trash"></i></button>
+  // ---- time log: one compact line per period (start – end), and the note under it as a bullet list ----
+
+  // The note of one period: bullets while reading, a plain box while typing. Enter in the box starts a new bullet.
+  function noteHtml(row, i) {
+    const lines = noteLines(row.x);
+    const open = unfolded.has(i);
+    const shown = open ? lines : lines.slice(0, NOTE_PREVIEW);
+    const list = shown.length
+      ? `<ul class="db-note-list">${shown.map(line => `<li>${esc(line)}</li>`).join('')}</ul>`
+      : '<span class="db-note-empty">أضف ملاحظة…</span>';
+    const more = lines.length > NOTE_PREVIEW
+      ? `<button type="button" class="db-note-more" data-act="note-more" data-i="${i}">${open ? 'عرض أقل' : 'عرض المزيد'}</button>`
+      : '';
+    const editing = typing === i;
+    return `<div class="${cls('db-note', editing && 'typing')}" data-i="${i}">
+      <div class="db-note-view" data-act="note-edit" data-i="${i}" role="button" tabindex="0" ${editing ? 'hidden' : ''}>${list}</div>
+      ${editing ? '' : more}
+      <textarea class="db-note-box" data-f="x" data-i="${i}" rows="1" aria-label="ماذا فعلت" ${editing ? '' : 'hidden'}>${esc(row.x || '')}</textarea>
     </div>`;
+  }
+
+  const logRowHtml = (r, i) => `<div class="db-entry" data-i="${i}">
+      <div class="db-line">
+        <span class="db-times">
+          <input type="time" class="db-time" data-f="s" value="${esc(r.s || '')}" aria-label="وقت البداية" title="من">
+          <span class="db-dash" aria-hidden="true">–</span>
+          <input type="time" class="db-time" data-f="e" value="${esc(r.e || '')}" aria-label="وقت النهاية" title="إلى">
+        </span>
+        <button type="button" class="db-more" data-act="menu" data-i="${i}" aria-haspopup="menu" aria-expanded="${menu === i}" aria-label="خيارات الفترة"><i class="ph-bold ph-dots-three-vertical"></i></button>
+      </div>
+      ${menu === i ? `<div class="db-menu" role="menu">
+        <button type="button" class="db-menu-item danger" role="menuitem" data-act="del-log" data-i="${i}"><i class="ph ph-trash"></i> حذف الفترة</button>
+      </div>` : ''}
+      ${noteHtml(r, i)}
+    </div>`;
+
+  // The empty stretch between two periods that do not touch: "٤٥ دقيقة فاضية".
+  function gapHtml(rows, i) {
+    const gap = logGaps(rows)[i - 1] || 0;
+    if (!gap) return '';
+    return `<div class="db-gap" aria-label="فترة فاضية ${durationWords(gap)}"><span>${durationWords(gap)} فاضية</span></div>`;
+  }
+
   const logHtml = day => {
-    const mins = logMinutes(day.l);
-    return `<div class="db-rows">${day.l.map(logRowHtml).join('')}</div>
+    const mins = logMinutes(day.l), goal = goalMinutes(store);
+    const pct = goal ? Math.min(100, Math.round((mins / goal) * 100)) : 0;
+    return `<div class="db-rows">${day.l.map((r, i) => gapHtml(day.l, i) + logRowHtml(r, i)).join('')}</div>
       <p class="db-err" role="alert" hidden></p>
       <div class="db-foot">
         <button type="button" class="btn compact" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
-        <span class="db-total">${mins ? `المجموع: ${formatDuration(mins)} ساعة` : ''}</span>
+        <div class="db-goal-wrap">
+          <div class="db-goal-top"><b class="db-words">${durationWords(mins)}</b><small>من ${durationWords(goal)}</small></div>
+          <div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(mins, goal)}"><i style="width:${pct}%"></i></div>
+        </div>
       </div>`;
   };
 
@@ -122,23 +171,34 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return '<p class="db-hint">اختر ما تريد تسجيله في هذا اليوم.</p>';
   }
 
+  // The day section keeps one bar: the title and the share button together, stuck under the grid's day header.
   function render() {
     if (!store.user) return clear();
     // Opening another week starts on today (or its first day); redrawing the same week keeps the chosen day.
     if (weekShown !== store.cur) {
       weekShown = store.cur;
       selected = defaultDay(todayIndexIn(store.cur));
+      menu = typing = null;
+      unfolded.clear();
     }
     const day = view();
     root.hidden = false;
-    root.innerHTML = `<div class="db-head">
+    root.innerHTML = `<div class="db-bar">
         <h3>قسم اليوم</h3>
         <button type="button" class="btn compact db-share" data-act="share-day"><i class="ph ph-share-network"></i> مشاركة اليوم</button>
       </div>
       <div class="db-days" role="group" aria-label="اليوم">${chipsHtml()}</div>
       <div class="seg" role="group" aria-label="نوع قسم اليوم">${typesHtml(day.t)}</div>
       <div class="db-body">${bodyHtml(day)}</div>`;
+    stickUnder();
     refreshShare();
+    focusNote();
+  }
+
+  // The grid's day header is sticky too: this bar sticks right under it instead of sliding beneath it.
+  function stickUnder() {
+    const head = document.querySelector('.days-head');
+    root.style.setProperty('--db-top', (head ? head.offsetHeight : 0) + 'px');
   }
 
   // A day that has not started yet cannot be shared, the same way a future week cannot.
@@ -156,6 +216,7 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     root.querySelector('.seg').innerHTML = typesHtml(day.t);
     refreshChips();
     refreshShare();
+    focusNote();
   }
   // Only the day chips' "has content" marks.
   function refreshChips() {
@@ -166,6 +227,9 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
   function clear() {
     weekShown = null;
     clearTimeout(errorTimer);
+    hideUndo();
+    menu = typing = null;
+    unfolded.clear();
     root.innerHTML = '';
     root.hidden = true;
   }
@@ -179,11 +243,67 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     errorTimer = setTimeout(() => { el.hidden = true; }, ERROR_MS);
   }
 
+  // ---- the note under a period ----
+
+  // Typing starts on the row that was tapped: the box replaces the bullets and grows with its lines.
+  function startTyping(i) {
+    typing = i;
+    menu = null;
+    renderBody();
+  }
+  // The box was closed: back to bullets, with the note as it was written.
+  function stopTyping() {
+    if (typing === null) return;
+    typing = null;
+    renderBody();
+  }
+  function focusNote() {
+    if (typing === null) return;
+    const box = root.querySelector(`.db-note-box[data-i="${typing}"]`);
+    if (!box) return;
+    growNote(box);
+    box.focus();
+    box.setSelectionRange(box.value.length, box.value.length);
+  }
+  function growNote(box) {
+    box.style.height = 'auto';
+    box.style.height = box.scrollHeight + 'px';
+  }
+
+  // ---- the undo bar after a delete ----
+
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    undoRow = null;
+    if (toast) { toast.remove(); toast = null; }
+  }
+  function showUndo(row, index) {
+    hideUndo();
+    undoRow = row;
+    undoAt = index;
+    const el = document.createElement('div');
+    el.className = 'db-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${MESSAGES.LOG_DELETED}</span><button type="button" class="db-undo">${MESSAGES.UNDO}</button>`;
+    el.querySelector('.db-undo').addEventListener('click', () => {
+      if (!undoRow) return;
+      const day = edit();
+      day.l.splice(Math.min(undoAt, day.l.length), 0, undoRow);
+      saved();
+      hideUndo();
+      renderBody();
+    });
+    document.body.appendChild(el);
+    toast = el;
+    undoTimer = setTimeout(hideUndo, UNDO_MS);
+  }
+
   // ---- actions ----
   function pickType(type) {
     if (!isDayType(type) || type === view().t) return;
     edit().t = type;
     saved();
+    menu = typing = null;
     renderBody();
   }
 
@@ -209,13 +329,25 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     if (day.l.length >= LIMITS.MAX_LOG_ROWS) return;
     day.l.push(newLogRow(day.l));
     saved();
+    menu = typing = null;
     renderBody();
-    const rows = root.querySelectorAll('.db-log');
+    const rows = root.querySelectorAll('.db-entry');
     const last = rows[rows.length - 1];
     if (last) last.querySelector(last.querySelector('[data-f=s]').value ? '[data-f=e]' : '[data-f=s]').focus();
   }
+  function deleteLog(i) {
+    const day = edit();
+    const removed = day.l[i];
+    if (!removed) return;
+    day.l.splice(i, 1);
+    saved();
+    menu = typing = null;
+    unfolded.delete(i);
+    renderBody();
+    showUndo(removed, i);
+  }
   function editLog(input) {
-    const i = +input.closest('.db-log').dataset.i, field = input.dataset.f, day = edit(), row = day.l[i];
+    const i = +input.closest('.db-entry').dataset.i, field = input.dataset.f, day = edit(), row = day.l[i];
     if (!row) return;
     if (field !== 'x') {
       const problem = checkLogEdit(day.l, i, field, input.value);
@@ -228,9 +360,8 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     row[field] = input.value;
     saved();
     if (field !== 'x') {
-      const total = root.querySelector('.db-total');
-      const mins = logMinutes(day.l);
-      if (total) total.textContent = mins ? `المجموع: ${formatDuration(mins)} ساعة` : '';
+      // The gap lines and the total follow the times, so the whole list is redrawn (the focused box keeps its value).
+      renderBody();
     }
     refreshChips();
   }
@@ -256,20 +387,29 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     if (dayChip) {
       selected = +dayChip.dataset.day;
       pick = null;
+      menu = typing = null;
+      unfolded.clear();
       root.querySelectorAll('.db-day').forEach(c => c.setAttribute('aria-pressed', c === dayChip));
       return renderBody();
     }
     const typeChip = e.target.closest('[data-type]');
     if (typeChip) return pickType(typeChip.dataset.type);
     const act = e.target.closest('[data-act]');
+    // A click anywhere else closes an open row menu.
+    if (menu !== null && !(act && (act.dataset.act === 'menu' || act.dataset.act === 'del-log'))) {
+      menu = null;
+      renderBody();
+    }
     if (!act) return;
     const name = act.dataset.act, i = +act.dataset.i;
     if (name === 'share-day') return onShareDay && onShareDay(selected);
     if (name === 'bullet' || name === 'box' || name === 'tick') return notesAction(name, root.querySelector('.db-notes'));
     if (name === 'add-log') return addLog();
-    if (name === 'del-log') {
-      edit().l.splice(+act.closest('.db-log').dataset.i, 1);
-      saved();
+    if (name === 'menu') { menu = menu === i ? null : i; return renderBody(); }
+    if (name === 'del-log') return deleteLog(i);
+    if (name === 'note-edit') return startTyping(i);
+    if (name === 'note-more') {
+      if (unfolded.has(i)) unfolded.delete(i); else unfolded.add(i);
       return renderBody();
     }
     if (name === 'add-s') return addSession('s');
@@ -303,13 +443,27 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
       edit().n = e.target.value;
       saved();
       refreshChips();
-    } else if (e.target.matches('.db-what')) editLog(e.target);
+    } else if (e.target.matches('.db-note-box')) {
+      const box = e.target;
+      editLog(box);
+      growNote(box);
+    }
   });
   root.addEventListener('change', e => {
-    if (e.target.matches('.db-log input[type=time]')) editLog(e.target);
+    if (e.target.matches('.db-entry input[type=time]')) editLog(e.target);
+  });
+  // Leaving the note box turns it back into bullets.
+  root.addEventListener('focusout', e => {
+    if (e.target.matches('.db-note-box') && typing !== null && !root.contains(document.activeElement)) stopTyping();
   });
   root.addEventListener('keydown', e => {
     const area = e.target;
+    if (e.key === 'Escape' && menu !== null) { menu = null; return renderBody(); }
+    if (e.key === 'Escape' && typing !== null) { typing = null; return renderBody(); }
+    if (area.matches('.db-note-view') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      return startTyping(+area.dataset.i);
+    }
     if (e.key !== 'Enter' || e.isComposing || !area.matches('textarea[data-n]') || area.selectionStart !== area.selectionEnd) return;
     const change = continueList(area.value, area.selectionStart);
     if (!change) return;

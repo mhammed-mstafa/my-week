@@ -1,5 +1,5 @@
 // Input sanitizing: the client is untrusted, so every shape that reaches Mongo is rebuilt here.
-const { MAX_DAY_NOTES, MAX_LOG_ROWS, MAX_LOG_TEXT, MAX_SESSIONS, MAX_SESSION_MIN, MAX_ITEMS, MAX_NAME, MAX_TEXT, MAX_USER_NAME, MAX_EMAIL, ADMIN_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE, ADMIN_MAX_QUERY, ADMIN_MAX_PAGE } = require('./limits');
+const { MAX_DAY_NOTES, MAX_LOG_ROWS, MAX_LOG_TEXT, MAX_SESSIONS, MAX_SESSION_MIN, MAX_DAY_GOAL, MAX_ITEMS, MAX_NAME, MAX_TEXT, MAX_USER_NAME, MAX_EMAIL, ADMIN_PAGE_SIZE, ADMIN_MAX_PAGE_SIZE, ADMIN_MAX_QUERY, ADMIN_MAX_PAGE } = require('./limits');
 const { isEmail } = require('./email');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -65,6 +65,11 @@ function cleanDay(d) {
     }
   }
   return out;
+}
+
+// The time log's daily goal, in minutes: a whole number of minutes inside one day, or null when unusable.
+function cleanGoal(v) {
+  return Number.isInteger(v) && v >= 1 && v <= MAX_DAY_GOAL ? v : null;
 }
 
 function cleanWeek(w) {
@@ -165,4 +170,5 @@ function cleanUserPatch(body) {
   return Object.keys(out).length ? out : null;
 }
 
-module.exports = { isObjectId, escapeRegex, parseUserListQuery, cleanUserPatch, USER_SORTS, ALL_DAYS, isWeekKey, cleanItems, cleanWeek, cleanDay, weekFieldPaths, parseKeys, isObj };
+module.exports = {
+  cleanGoal, isObjectId, escapeRegex, parseUserListQuery, cleanUserPatch, USER_SORTS, ALL_DAYS, isWeekKey, cleanItems, cleanWeek, cleanDay, weekFieldPaths, parseKeys, isObj };
