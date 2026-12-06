@@ -88,6 +88,17 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return s !== null && e !== null && e > s ? e - s : 0;
   };
 
+  // The length beside the capsule. Each number stays glued to its word, so a narrow row can only break between
+  // "3 ساعات" and "و46 دقيقة", never in the middle of a phrase.
+  const durHtml = mins => {
+    if (!mins) return '<span class="db-dur"></span>';
+    const words = durationWords(mins).split(' ');
+    const i = words.findIndex(w => /^و\d/.test(w));
+    const head = i > 0 ? words.slice(0, i).join(' ') : '';
+    const tail = i > 0 ? words.slice(i).join(' ') : words.join(' ');
+    return `<span class="db-dur">${head ? `<span class="db-dur-h">${head}</span> ` : ''}<span class="db-dur-m">${tail}</span></span>`;
+  };
+
   // The time of a period is one capsule: the clock, then start – end inside it. The phone's own picker still opens
   // on a tap; its small clock is hidden so the capsule carries a single one, as the design has it.
   const logRowHtml = (r, i) => `<div class="db-entry" data-i="${i}">
@@ -98,7 +109,7 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
           <input type="time" class="db-time" data-f="e" value="${esc(r.e || '')}" aria-label="وقت النهاية">
           <i class="ph ph-clock db-clock" aria-hidden="true"></i>
         </span>
-        <span class="db-dur">${rowMinutes(r) ? durationWords(rowMinutes(r)) : ''}</span>
+        ${durHtml(rowMinutes(r))}
         <button type="button" class="db-more" data-act="menu" data-i="${i}" aria-haspopup="menu" aria-expanded="${menu === i}" aria-label="خيارات الفترة"><i class="ph-bold ph-dots-three-vertical"></i></button>
       </div>
       ${menu === i ? `<div class="db-menu" role="menu">
@@ -114,8 +125,8 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return `<div class="db-gap" aria-label="فترة فاضية ${durationWords(gap)}"><span>${durationWords(gap)} فاضية</span></div>`;
   }
 
-  // The approved mockup puts the day's goal bar under the time log's total, and the same bar also sits under the
-  // work sessions' total, since sessions are what the working hours are measured on.
+  // The day's goal bar sits under the work sessions' total only: sessions are what the working hours are measured
+  // on, and the time log keeps just its own total.
   const goalHtml = minutes => {
     const goal = goalMinutes(store);
     const pct = goal ? Math.min(100, Math.round((minutes / goal) * 100)) : 0;
@@ -130,8 +141,7 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
       <div class="db-foot">
         <button type="button" class="btn compact" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
         <p class="db-sum"><span>المجموع:</span> <b>${durationWords(mins)}</b></p>
-      </div>
-      ${goalHtml(mins)}`;
+      </div>`;
   };
 
   // A session is a free-standing circle holding its minutes; a tap marks it done (colour only, no size change).

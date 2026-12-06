@@ -792,8 +792,10 @@ a.btn { text-decoration: none; }
 .db-time::-webkit-calendar-picker-indicator { display: none; }
 .db-dash { flex: none; color: var(--ink-2); font-size: 14px; }
 .db-clock { flex: none; color: var(--ink-2); font-size: 16px; }
-/* مدة الفترة: صغيرة، ولو طالت بتنزل سطر تاني بدل ما تتقص */
+/* مدة الفترة: صغيرة، ولو طالت بتنزل سطر تاني بدل ما تتقص،
+   بس الرقم بيفضل ملزوق بكلمته فالسطر بيتقسم بين الساعات والدقايق بس */
 .db-dur { flex: 0 1 auto; min-width: 0; font-size: 11px; line-height: 1.25; color: var(--ink-2); text-align: end; }
+.db-dur-h, .db-dur-m { white-space: nowrap; }
 .db-more {
   margin-inline-start: auto; width: 30px; height: 34px; flex: none; display: grid; place-items: center;
   padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-size: 18px;

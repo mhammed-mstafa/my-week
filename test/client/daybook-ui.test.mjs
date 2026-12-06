@@ -53,7 +53,9 @@ test('a time entry is one capsule holding start – end, with its own length bes
   assert.match(dayCss, /\.db-clock \{/, 'the capsule carries a clock');
   assert.match(dayCss, /\.db-dur \{/, 'the period length sits beside the capsule');
   assert.match(daybook, /class="db-capsule" dir="ltr"/, 'the times read start – end inside the capsule');
-  assert.match(daybook, /class="db-dur">\$\{rowMinutes\(r\) \? durationWords\(rowMinutes\(r\)\)/, 'the length is that period, in words');
+  assert.match(daybook, /const durHtml = mins =>/, 'the length is built so a number never splits from its word');
+  assert.match(daybook, /class="db-dur-m"/, 'the minutes part is one unbreakable piece');
+  assert.match(dayCss, /\.db-dur-h, \.db-dur-m \{ white-space: nowrap/, 'the row breaks between the hours and the minutes only');
   assert.doesNotMatch(daybook, /<span>من<\/span>|<span>إلى<\/span>/, 'no من / إلى labels above two separate fields');
   assert.match(dayCss, /\.db-note-list li \{[^}]*font-size: 16px/, 'a bullet line is the size of a single-line note');
   assert.match(dayCss, /\.db-note-box \{[^}]*font-size: 16px/, 'the note box matches the bullets');
@@ -80,8 +82,12 @@ test('two periods that do not touch are separated by a gap line', () => {
   assert.match(dayCss, /\.db-gap::before, \.db-gap::after/, 'a dashed line on both sides of the words');
 });
 
-test('the total is small and in words, with the bar and its percentage under it', () => {
+test('the time log keeps just its total; the goal bar belongs to the work sessions', () => {
   assert.match(daybook, /class="db-sum"><span>المجموع:<\/span> <b>\$\{durationWords\(mins\)\}<\/b>/, 'the total is words, not digits');
+  const log = daybook.slice(daybook.indexOf('const logHtml'), daybook.indexOf('// A session is a free-standing circle'));
+  assert.doesNotMatch(log, /db-goal/, 'the time log has no goal bar and no percentage');
+  const sessions = daybook.slice(daybook.indexOf('const sessionsHtml'), daybook.indexOf('function bodyHtml'));
+  assert.match(sessions, /\$\{goalHtml\(stats\.minutes\)\}/, 'the sessions tab carries the goal bar');
   assert.match(daybook, /role="progressbar"[^>]*aria-valuemax="\$\{goal\}"/, 'the bar measures against the goal');
   assert.match(daybook, /class="db-goal-note">\$\{num\(pct\)\}٪ من هدف/, 'the percentage is written under the bar');
   assert.match(dayCss, /\.db-goal i \{[^}]*background: var\(--moon\)/, 'the bar fills with the app gold');
@@ -102,14 +108,12 @@ test('a note is a bullet list that folds after three lines', () => {
   assert.match(dayCss, /\.db-note-list li:only-child::before \{ content: none/, 'a one-line note stays plain, as in the mockup');
 });
 
-test('the goal bar sits under both totals, as the approved mockup shows', () => {
+test('the goal bar sits under the sessions total only', () => {
   const log = daybook.slice(daybook.indexOf('const logHtml'), daybook.indexOf('// A session is a free-standing circle'));
   const sessions = daybook.slice(daybook.indexOf('const sessionsHtml'), daybook.indexOf('function bodyHtml'));
   assert.match(sessions, /goalHtml\(stats\.minutes\)/, 'the sessions footer carries the goal');
-  assert.match(log, /goalHtml\(mins\)/, 'the time log carries it too, under its own total');
+  assert.doesNotMatch(log, /goalHtml|db-goal/, 'the time log has neither the bar nor the percentage');
   assert.match(log, /db-sum/, 'the time log still shows its own total in words');
-  const foot = log.slice(log.indexOf('db-foot'), log.indexOf('goalHtml'));
-  assert.ok(foot.indexOf('db-sum') > -1, 'the bar comes after the total row');
 });
 
 test('the bullet markers stay visible while typing a note', () => {
