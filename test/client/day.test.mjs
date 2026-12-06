@@ -40,8 +40,8 @@ test('daySummary describes only the chosen type', () => {
   assert.equal(daySummary({ t: '', n: 'x', l: [], w: [] }), '');
   assert.equal(daySummary({ t: 'notes', n: '  ', l: [], w: [] }), '');
   assert.equal(daySummary({ t: 'notes', n: 'a', l: [], w: [] }), 'ملاحظات');
-  assert.equal(daySummary({ t: 'log', n: '', l: [{}, {}], w: [] }), '2 فترات');
-  assert.equal(daySummary({ t: 'sessions', n: '', l: [], w: [{ k: 's', m: 25, d: 1 }, { k: 's', m: 25, d: 0 }, { k: 'b', m: 5, d: 0 }] }), '1/2');
+  assert.equal(daySummary({ t: 'log', n: '', l: [{}, {}], w: [] }), 'فترتان');
+  assert.equal(daySummary({ t: 'sessions', n: '', l: [], w: [{ k: 's', m: 25, d: 1 }, { k: 's', m: 25, d: 0 }, { k: 'b', m: 5, d: 0 }] }), '١ من ٢');
 });
 
 test('notes: bullet and checkbox marks toggle on the caret line', () => {
@@ -77,6 +77,19 @@ test('the total reads in words: hours, minutes, and the Arabic counts that go wi
   assert.equal(durationWords(230), '٣ ساعات و٥٠ دقيقة');
   assert.equal(durationWords(46), '٤٦ دقيقة');
   assert.equal(durationWords(300), '٥ ساعات');
+  // 3–10 take the plural, 11 and up go back to the singular.
+  assert.equal(durationWords(46), '٤٦ دقيقة');
+  assert.equal(durationWords(50), '٥٠ دقيقة');
+  assert.equal(durationWords(4), '٤ دقائق');
+  assert.equal(durationWords(11), '١١ دقيقة');
+  assert.equal(durationWords(226), '٣ ساعات و٤٦ دقيقة');
+  assert.equal(durationWords(110), 'ساعة و٥٠ دقيقة');
+  assert.equal(durationWords(2), 'دقيقتين');
+  assert.equal(durationWords(1), 'دقيقة');
+  // The day chips count in Arabic digits too, with the same plural rule.
+  assert.equal(daySummary({ t: 'log', l: [{ s: '05:00', e: '06:00' }] }), 'فترة واحدة');
+  assert.equal(daySummary({ t: 'log', l: [{}, {}, {}] }), '٣ فترات');
+  assert.equal(daySummary({ t: 'log', l: new Array(11).fill({}) }), '١١ فترة');
   assert.equal(durationWords(45), '٤٥ دقيقة');
   assert.equal(durationWords(60), 'ساعة');
   assert.equal(durationWords(120), 'ساعتين');

@@ -21,7 +21,7 @@ test('the day section renders above the week rhythm', () => {
 });
 
 test('a session is a circle holding its minutes, done state changes colour only', () => {
-  assert.match(daybook, /<b>\$\{r\.m\}<\/b><small>دقيقة<\/small>/, 'minutes stay visible inside the session');
+  assert.match(daybook, /<b>\$\{arNumber\(r\.m\)\}<\/b><small>دقيقة<\/small>/, 'minutes stay visible inside the session');
   const sessionButton = daybook.slice(daybook.indexOf('db-sess'), daybook.indexOf('breakHtml'));
   assert.doesNotMatch(sessionButton, /ph-check/, 'no check icon that grows the session or hides its minutes');
   assert.match(dayCss, /\.db-s \{[^}]*border-radius: 50%/, 'sessions are circles');
@@ -32,7 +32,7 @@ test('a break is a line with a mug and its minutes, below its group, with no wor
   assert.match(dayCss, /\.db-brk::before, \.db-brk::after \{ content: "";/, 'line on both sides of the break');
   const brk = daybook.slice(daybook.indexOf('const breakHtml'), daybook.indexOf('const arrowsHtml'));
   assert.match(brk, /ph-coffee/, 'a mug stands for the break');
-  assert.match(brk, /<b>\$\{r\.m\}<\/b>/, 'minutes stay visible');
+  assert.match(brk, /<b>\$\{arNumber\(r\.m\)\}<\/b>/, 'minutes stay visible');
   assert.doesNotMatch(brk, />\s*استراحة\s/, 'the word is not printed on the break');
 });
 
@@ -87,6 +87,15 @@ test('the total is small and in words, with the bar and its percentage under it'
   assert.match(dayCss, /\.db-goal i \{[^}]*background: var\(--moon\)/, 'the bar fills with the app gold');
   assert.match(dayCss, /\.db-sum \{[^}]*font-size: 13px/, 'the total stays small');
   assert.match(html, /id="goalHours"/, 'the goal is a setting');
+});
+
+test('the sessions tab writes every count in Arabic-Indic digits, like the rest of the page', () => {
+  const sessions = daybook.slice(daybook.indexOf('const sessionHtml'), daybook.indexOf('function bodyHtml'));
+  assert.doesNotMatch(sessions, /\$\{r\.m\}/, 'no latin session minutes');
+  assert.doesNotMatch(sessions, /\$\{pend\.s\}|\$\{pend\.b\}/, 'no latin pending minutes');
+  assert.doesNotMatch(sessions, /\$\{stats\.done\}|\$\{stats\.total\}/, 'no latin session counts');
+  assert.match(sessions, /sessionWords\(stats\.total\)/, 'the count follows the Arabic plural rule');
+  assert.match(sessions, /\$\{arNumber\(m\)\}<\/button>/, 'the ready-made durations are Arabic digits');
 });
 
 test('deleting a period offers an undo bar', () => {
