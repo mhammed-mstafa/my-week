@@ -730,20 +730,20 @@ a.btn { text-decoration: none; }
 /* المقاسات الأساسية للهاتف (أصغر)، وتكبر من 560px لأعلى */
 .daybook { margin-top: var(--space-2xl); padding-bottom: var(--space-lg); }
 .daybook h3 { margin: 0 0 var(--space-md); font: 700 18px/1.4 var(--hand); }
-.db-bar {
-  position: sticky; top: var(--db-top, 0px); z-index: 4;
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
-  margin: 0 0 var(--space-md); padding: var(--space-sm) 0;
-  background: color-mix(in srgb, var(--paper) 96%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--rule-strong);
-}
-/* خط عرف رقعة له صعود طويل: مساحة أكبر حتى لا يُقص العنوان */
-.db-bar h3 { margin: 0; line-height: 1.9; }
+/* شريط العنوان: من غير خلفية، زي الأصل */
+.db-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin: 0 0 var(--space-md); }
+.db-bar h3 { margin: 0; font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1.6; }
 .db-bar .btn[disabled] { opacity: .4; }
-.db-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs); margin-bottom: var(--space-sm); }
+/* شريط الأيام الوحيد: شريط شفاف مثبّت في أعلى الشاشة، تغطي خلفيته رأس أيام الأسبوع فلا يظهر الشريط مرتين */
+.db-days {
+  position: sticky; top: 0; z-index: 4;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs);
+  margin: 0 0 var(--space-sm); padding: 8px 0;
+  background: var(--surface-bar); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
 .db-day {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 0; padding: var(--space-xs) 0;
-  min-height: 48px; border-radius: var(--r-sm); border: 1px solid var(--rule); background: none; color: var(--ink-2);
+  min-height: 48px; border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--paper); color: var(--ink-2);
   transition: border-color .15s, color .15s, background .15s;
 }
 .db-day b { font-size: 12px; font-weight: 600; }
@@ -775,17 +775,27 @@ a.btn { text-decoration: none; }
 /* الفترة سطر واحد: البداية – النهاية، ثم القائمة، والحذف داخل ⋮ في الطرف */
 .db-entry { position: relative; display: grid; gap: 2px; }
 .db-line { display: flex; align-items: center; gap: var(--space-sm); }
-.db-times { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-/* حقل الوقت الأصلي للمتصفح كما هو: الخط أصغر حتى تظهر AM/PM كاملة بدل حرف A */
-.db-time {
-  width: 96px; height: 34px; min-width: 0; padding: 0 6px;
-  border-radius: var(--r-sm); border: 1px solid var(--rule); background: var(--wash);
-  font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink);
+/* كبسولة الوقت: الساعة، ثم من – إلى جوّاها، ومدة الفترة جنبها على الشمال */
+.db-capsule {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  height: 40px; padding: 0 6px; border-radius: 14px; box-sizing: border-box;
+  border: 1px solid var(--rule); background: var(--wash);
 }
-.db-time:focus { outline: none; border-color: var(--moon-text); }
-.db-dash { color: var(--ink-2); font-size: 13px; }
+/* حقل الوقت الأصلي للمتصفح: بوكس واسع وخط ١٤px حتى تظهر AM/PM كاملة بدل حرف A */
+.db-time {
+  flex: 1 1 0; min-width: 72px; height: 36px; padding: 0; box-sizing: border-box;
+  border: 0; background: none; color: var(--ink); text-align: center;
+  font-family: inherit; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.db-time:focus { outline: none; }
+/* ساعة المتصفح الصغيرة تخفى: الكبسولة فيها ساعة واحدة في طرفها */
+.db-time::-webkit-calendar-picker-indicator { display: none; }
+.db-dash { flex: none; color: var(--ink-2); font-size: 14px; }
+.db-clock { flex: none; color: var(--ink-2); font-size: 16px; }
+/* مدة الفترة: صغيرة، ولو طالت بتنزل سطر تاني بدل ما تتقص */
+.db-dur { flex: 0 1 auto; min-width: 0; font-size: 11px; line-height: 1.25; color: var(--ink-2); text-align: end; }
 .db-more {
-  margin-inline-start: auto; width: 34px; height: 34px; flex: none; display: grid; place-items: center;
+  margin-inline-start: auto; width: 30px; height: 34px; flex: none; display: grid; place-items: center;
   padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-size: 18px;
 }
 .db-more[aria-expanded="true"] { color: var(--moon-text); }
@@ -800,34 +810,45 @@ a.btn { text-decoration: none; }
 }
 .db-menu-item.danger { color: var(--danger); }
 /* الملاحظة: نقطة لكل سطر، وثلاثة سطور ثم "عرض المزيد" */
-.db-note { margin-top: 2px; }
-.db-note-view { display: block; padding: 2px; cursor: text; }
+.db-note { margin-top: 4px; }
+/* خانة "ماذا فعلت": صندوق زي الأصل، والنقط جوّاه */
+.db-note-view {
+  display: block; width: 100%; min-height: 44px; padding: 10px 12px; box-sizing: border-box;
+  border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface-card); cursor: text;
+}
 .db-note-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .db-note-list li { position: relative; padding-inline-start: 16px; font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
-.db-note-list li::before { content: "•"; position: absolute; inset-inline-start: 2px; color: var(--ink-2); }
-.db-note-empty { display: inline-block; padding: 2px; color: var(--ink-2); font-size: 16px; }
-.db-note-more { margin-top: 2px; padding: 2px; border: 0; background: none; color: var(--moon-text); font: inherit; font-size: 13px; font-weight: 600; }
+.db-note-list li::before { content: "•"; position: absolute; inset-inline-start: 2px; color: var(--moon-text); }
+/* سطر واحد: نص عادي من غير نقطة، زي الموكاب. النقط تبدأ من سطرين */
+.db-note-list li:only-child { padding-inline-start: 0; }
+.db-note-list li:only-child::before { content: none; }
+.db-note-empty { color: var(--ink-2); font-size: 16px; }
+.db-note-more {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 0;
+  border: 0; background: none; color: var(--moon-text); font: inherit; font-size: 14px; font-weight: 700;
+}
 .db-note-box {
-  width: 100%; min-height: 34px; padding: 6px 26px 6px 10px; resize: none; overflow: hidden;
-  border-radius: var(--r-sm); border: 1px solid var(--moon-text); background-color: var(--wash);
+  width: 100%; min-height: 44px; padding: 10px 26px 10px 12px; resize: none; overflow: hidden; box-sizing: border-box;
+  border-radius: var(--r-sm); border: 1px solid var(--rule-strong); background-color: var(--surface-card);
   font-family: inherit; font-size: 16px; line-height: 25.6px; color: var(--ink);
   /* النقط تفضل ظاهرة وأنت بتكتب: نقطة لكل سطر على نفس إيقاع السطور (سطر = ٢٥٫٦px) */
-  background-image: radial-gradient(circle, var(--ink-2) 1.6px, transparent 1.7px);
-  background-size: 6px 25.6px; background-repeat: repeat-y; background-position: right 9px top 6px;
+  background-image: radial-gradient(circle, var(--moon-text) 1.6px, transparent 1.7px);
+  background-size: 6px 25.6px; background-repeat: repeat-y; background-position: right 9px top 10px;
 }
-.db-note-box:focus { outline: none; }
+.db-note-box:focus { outline: none; border-color: var(--moon-text); }
 .db-note-box:placeholder-shown { background-image: none; }
 /* الفترة الفاضية بين فترتين غير متصلتين */
 .db-gap { display: flex; align-items: center; gap: var(--space-sm); color: var(--ink-2); font-size: 12px; }
 .db-gap::before, .db-gap::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--rule-strong) 0 4px, transparent 4px 8px); }
 /* المجموع بالكلمات مع شريط الهدف */
-.db-foot { display: flex; align-items: end; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-lg); }
-.db-goal-wrap { flex: 1 1 auto; min-width: 0; display: grid; gap: 6px; }
-.db-goal-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
-.db-words { font-size: 14px; font-weight: 700; color: var(--ink); }
-.db-goal-top small { font-size: 11px; color: var(--ink-2); }
-.db-goal { height: 6px; border-radius: 999px; background: var(--wash); overflow: hidden; }
+.db-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-top: var(--space-lg); }
+/* الإجمالي صغير: "المجموع: ٣ ساعات و٥٠ دقيقة" */
+.db-sum { margin: 0; font-size: 13px; color: var(--ink-2); }
+.db-sum b { color: var(--ink); font-weight: 700; }
+/* الشريط ونسبته تحت الإجمالي */
+.db-goal { height: 10px; margin-top: var(--space-sm); border-radius: 999px; background: var(--rule); overflow: hidden; }
 .db-goal i { display: block; height: 100%; border-radius: 999px; background: var(--moon); transition: width .3s var(--ease-out); }
+.db-goal-note { margin: 6px 0 0; font-size: 12px; color: var(--ink-2); text-align: start; }
 /* شريط التراجع بعد الحذف */
 .db-toast {
   position: fixed; inset-inline: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 80;
@@ -911,7 +932,7 @@ a.btn { text-decoration: none; }
   .daybook .seg .day-chip { height: 44px; font-size: 14px; }
   .db-hint, .db-total { font-size: 13px; }
   .db-notes { min-height: 160px; }
-  .db-time { width: 104px; font-size: 14px; }
+  .db-time { font-size: 14px; }
     }
 @media print { .daybook { display: none; } }
 

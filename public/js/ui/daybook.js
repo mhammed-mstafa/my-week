@@ -6,8 +6,8 @@ import { addDays, fromKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { ensureWeek, goalMinutes, weekOf } from '../store.js';
 import {
-  BOX, BULLET, LOG_ERRORS, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, durationWords, ensureDay,
-  formatDuration, groupSessions, isDayType, logGaps, logMinutes, newBreak, newLogRow, newSession, noteLines, parseMinutes,
+  BOX, BULLET, LOG_ERRORS, addToList, arNumber, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, durationWords, ensureDay,
+  formatDuration, groupSessions, isDayType, logGaps, logMinutes, newBreak, newLogRow, newSession, noteLines, parseMinutes, toMinutes,
   sessionStats, toggleMark, toggleSession, toggleTick,
 } from '../day.js';
 import { elapsedDays, todayIndexIn } from '../week.js';
@@ -73,23 +73,32 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
       ? `<ul class="db-note-list">${shown.map(line => `<li>${esc(line)}</li>`).join('')}</ul>`
       : '<span class="db-note-empty">أضف ملاحظة…</span>';
     const more = lines.length > NOTE_PREVIEW
-      ? `<button type="button" class="db-note-more" data-act="note-more" data-i="${i}">${open ? 'عرض أقل' : 'عرض المزيد'}</button>`
+      ? `<button type="button" class="db-note-more" data-act="note-more" data-i="${i}" aria-expanded="${open}">${open ? 'عرض أقل' : 'عرض المزيد'}<i class="ph-bold ph-caret-${open ? 'up' : 'down'}" aria-hidden="true"></i></button>`
       : '';
     const editing = typing === i;
     return `<div class="${cls('db-note', editing && 'typing')}" data-i="${i}">
-      <div class="db-note-view" data-act="note-edit" data-i="${i}" role="button" tabindex="0" ${editing ? 'hidden' : ''}>${list}</div>
-      ${editing ? '' : more}
+      <div class="db-note-view" data-act="note-edit" data-i="${i}" role="button" tabindex="0" ${editing ? 'hidden' : ''}>${list}${editing ? '' : more}</div>
       <textarea class="db-note-box" data-f="x" data-i="${i}" rows="1" placeholder="أضف ملاحظة…" aria-label="ماذا فعلت" ${editing ? '' : 'hidden'}>${esc(row.x || '')}</textarea>
     </div>`;
   }
 
+  // How long the period itself lasts, next to its capsule ("٤٦ دقيقة"); empty until both times are set.
+  const rowMinutes = r => {
+    const s = toMinutes(r.s), e = toMinutes(r.e);
+    return s !== null && e !== null && e > s ? e - s : 0;
+  };
+
+  // The time of a period is one capsule: the clock, then start – end inside it. The phone's own picker still opens
+  // on a tap; its small clock is hidden so the capsule carries a single one, as the design has it.
   const logRowHtml = (r, i) => `<div class="db-entry" data-i="${i}">
       <div class="db-line">
-        <span class="db-times">
-          <input type="time" class="db-time" data-f="s" value="${esc(r.s || '')}" aria-label="وقت البداية" title="من">
+        <span class="db-capsule" dir="ltr">
+          <input type="time" class="db-time" data-f="s" value="${esc(r.s || '')}" aria-label="وقت البداية">
           <span class="db-dash" aria-hidden="true">–</span>
-          <input type="time" class="db-time" data-f="e" value="${esc(r.e || '')}" aria-label="وقت النهاية" title="إلى">
+          <input type="time" class="db-time" data-f="e" value="${esc(r.e || '')}" aria-label="وقت النهاية">
+          <i class="ph ph-clock db-clock" aria-hidden="true"></i>
         </span>
+        <span class="db-dur">${rowMinutes(r) ? durationWords(rowMinutes(r)) : ''}</span>
         <button type="button" class="db-more" data-act="menu" data-i="${i}" aria-haspopup="menu" aria-expanded="${menu === i}" aria-label="خيارات الفترة"><i class="ph-bold ph-dots-three-vertical"></i></button>
       </div>
       ${menu === i ? `<div class="db-menu" role="menu">
@@ -105,15 +114,13 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return `<div class="db-gap" aria-label="فترة فاضية ${durationWords(gap)}"><span>${durationWords(gap)} فاضية</span></div>`;
   }
 
-  // The day's goal belongs to the work sessions: they are what the working hours are measured on. The time log
-  // holds everything (work, errands, going out), so it only shows its own total in words.
+  // The approved mockup puts the day's goal bar under the time log's total, and the same bar also sits under the
+  // work sessions' total, since sessions are what the working hours are measured on.
   const goalHtml = minutes => {
     const goal = goalMinutes(store);
     const pct = goal ? Math.min(100, Math.round((minutes / goal) * 100)) : 0;
-    return `<div class="db-goal-wrap">
-        <div class="db-goal-top"><b class="db-words">${durationWords(minutes)}</b><small>من ${durationWords(goal)}</small></div>
-        <div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(minutes, goal)}"><i style="width:${pct}%"></i></div>
-      </div>`;
+    return `<div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(minutes, goal)}"><i style="width:${pct}%"></i></div>
+      <p class="db-goal-note">${arNumber(pct)}٪ من هدف ${durationWords(goal)}</p>`;
   };
 
   const logHtml = day => {
@@ -122,8 +129,9 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
       <p class="db-err" role="alert" hidden></p>
       <div class="db-foot">
         <button type="button" class="btn compact" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
-        <b class="db-words">${durationWords(mins)}</b>
-      </div>`;
+        <p class="db-sum"><span>المجموع:</span> <b>${durationWords(mins)}</b></p>
+      </div>
+      ${goalHtml(mins)}`;
   };
 
   // A session is a free-standing circle holding its minutes; a tap marks it done (colour only, no size change).
@@ -169,7 +177,10 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return `<p class="db-err" role="alert" hidden></p>
       <div class="db-list">${parts}</div>
       <p class="db-total">${stats.total ? `أنجزت ${stats.done} من ${stats.total} جلسات` : ''}</p>
-      <div class="db-foot">${goalHtml(stats.minutes)}</div>`;
+      <div class="db-foot">
+        <p class="db-sum"><span>المجموع:</span> <b>${durationWords(stats.minutes)}</b></p>
+      </div>
+      ${goalHtml(stats.minutes)}`;
   };
 
   function bodyHtml(day) {
@@ -198,15 +209,8 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
       <div class="db-days" role="group" aria-label="اليوم">${chipsHtml()}</div>
       <div class="seg" role="group" aria-label="نوع قسم اليوم">${typesHtml(day.t)}</div>
       <div class="db-body">${bodyHtml(day)}</div>`;
-    stickUnder();
     refreshShare();
     focusNote();
-  }
-
-  // The grid's day header is sticky too: this bar sticks right under it instead of sliding beneath it.
-  function stickUnder() {
-    const head = document.querySelector('.days-head');
-    root.style.setProperty('--db-top', (head ? head.offsetHeight : 0) + 'px');
   }
 
   // A day that has not started yet cannot be shared, the same way a future week cannot.
