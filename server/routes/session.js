@@ -13,7 +13,7 @@ router.get('/', requireAuth, async (req, res) => {
   const keys = parseKeys(req.query.weeks);
   const [user, settings] = await Promise.all([
     User.findById(req.userId).select('name email role tokenVersion').lean(),
-    Settings.findOne({ userId: req.userId }).select('items').lean(),
+    Settings.findOne({ userId: req.userId }).select('items goal').lean(),
   ]);
   if (!user) { clear(res); return res.status(401).json({ error: 'الحساب غير موجود' }); }
   const weeks = await loadWeeks(req.userId, keys, settings ? settings.items : []);
@@ -22,6 +22,7 @@ router.get('/', requireAuth, async (req, res) => {
   res.json({
     user: { id: user._id, name: user.name, email: user.email, isAdmin: user.role === 'admin' },
     items: settings ? settings.items : null,
+    goal: settings && settings.goal ? settings.goal : null,
     weeks,
   });
 });

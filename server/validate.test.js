@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ALL_DAYS, cleanItems, cleanWeek, isWeekKey, weekFieldPaths, parseKeys } = require('./validate');
+const { ALL_DAYS, cleanGoal, cleanItems, cleanWeek, isWeekKey, weekFieldPaths, parseKeys } = require('./validate');
 
 test('cleanItems keeps valid rows and normalizes fields', () => {
   const out = cleanItems([{ id: 'a1', name: 'x'.repeat(150), period: 'nope', track: 1 }]);
@@ -101,4 +101,11 @@ test('cleanWeek keeps the week rows only when sent, and rejects bad rows', () =>
 test('weekFieldPaths sets the rows as one field, including an empty list', () => {
   assert.deepEqual(weekFieldPaths(cleanWeek({ items: [] })), { items: [] });
   assert.deepEqual(Object.keys(weekFieldPaths(cleanWeek({ items: [{ id: 'a' }], start: { a: 's' } }))).sort(), ['items', 'start.a']);
+});
+
+test('the time log goal is a whole number of minutes inside one day', () => {
+  assert.equal(cleanGoal(300), 300);
+  assert.equal(cleanGoal(1), 1);
+  assert.equal(cleanGoal(1440), 1440);
+  for (const bad of [0, -30, 1441, 12.5, '300', null, undefined, NaN, {}]) assert.equal(cleanGoal(bad), null, String(bad));
 });

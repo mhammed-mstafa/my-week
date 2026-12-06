@@ -44,11 +44,86 @@ test('groups are panels, the next-session ring lives in the last group, and pres
   assert.match(daybook, /if \(!endsWithSet\) segs\.push\(\{ type: 'set', items: \[\] \}\)/, 'after a break a new group starts below it');
 });
 
-test('time-log time fields take about a third of the width, and the add-row button is compact', () => {
-  assert.match(dayCss, /\.db-log label \{[^}]*calc\(\(100% - 2 \* var\(--space-sm\)\) \/ 3\)/, 'time field is a third of the row');
-  assert.match(dayCss, /\.btn\.compact \{/, 'compact button style exists');
-  const i = daybook.indexOf('data-act="add-log"');
-  assert.ok(daybook.slice(Math.max(0, i - 80), i).includes('compact'), 'add-log uses the compact button');
+test('a time entry is one capsule holding start – end, with its own length beside it', () => {
+  assert.match(dayCss, /\.db-line \{[^}]*display: flex/, 'the capsule, its length and the ⋮ share one line');
+  assert.match(dayCss, /\.db-capsule \{[^}]*border: 1px solid var\(--rule\)/, 'the capsule is the box, not the fields');
+  assert.match(dayCss, /\.db-time \{[^}]*min-width: 72px/, 'each native field is wide enough for the whole AM/PM');
+  assert.match(dayCss, /\.db-time \{[^}]*font-size: 13px/, 'and its font stays small enough to fit');
+  assert.match(dayCss, /\.db-time::-webkit-calendar-picker-indicator \{ display: none/, 'one clock, not three');
+  assert.match(dayCss, /\.db-clock \{/, 'the capsule carries a clock');
+  assert.match(dayCss, /\.db-dur \{/, 'the period length sits beside the capsule');
+  assert.match(daybook, /class="db-capsule" dir="ltr"/, 'the times read start – end inside the capsule');
+  assert.match(daybook, /const durHtml = mins =>/, 'the length is built so a number never splits from its word');
+  assert.match(daybook, /class="db-dur-m"/, 'the minutes part is one unbreakable piece');
+  assert.match(dayCss, /\.db-dur-h, \.db-dur-m \{ white-space: nowrap/, 'the row breaks between the hours and the minutes only');
+  assert.doesNotMatch(daybook, /<span>من<\/span>|<span>إلى<\/span>/, 'no من / إلى labels above two separate fields');
+  assert.match(dayCss, /\.db-note-list li \{[^}]*font-size: 16px/, 'a bullet line is the size of a single-line note');
+  assert.match(dayCss, /\.db-note-box \{[^}]*font-size: 16px/, 'the note box matches the bullets');
+  const entry = daybook.slice(daybook.indexOf('const logRowHtml'), daybook.indexOf('function gapHtml'));
+  assert.match(entry, /class="db-more"[^>]*data-act="menu"/, 'the ⋮ sits at the row trailing edge');
+  assert.match(entry, /data-act="del-log"/, 'delete lives inside the ⋮ menu');
+  assert.match(entry, /\$\{noteHtml\(r, i\)\}/, 'the note comes under the line');
+});
+
+test('the title bar has no background, and the day strip is the one sticky strip', () => {
+  const bar = dayCss.slice(dayCss.indexOf('.db-bar {'), dayCss.indexOf('.db-bar .btn'));
+  assert.doesNotMatch(bar, /background/, 'no background behind the title');
+  assert.match(dayCss, /\.db-days \{[^}]*position: sticky/, 'the day strip is the one sticky element');
+  assert.match(dayCss, /\.db-days \{[^}]*top: 0/, 'it sticks at the very top, covering the week day header');
+  assert.match(dayCss, /\.db-days \{[^}]*background: var\(--surface-bar\)/, 'and it is opaque, so two strips never show at once');
+  assert.match(dayCss, /\.db-days \{[^}]*backdrop-filter: blur/, 'the bar is a blurred strip, not a card');
+  assert.match(daybook, /<div class="db-bar">[\s\S]{0,200}<h3>قسم اليوم<\/h3>[\s\S]{0,200}data-act="share-day"/, 'title and share share the bar');
+  assert.equal(daybook.split('class="db-days"').length - 1, 1, 'the days are drawn once');
+  assert.doesNotMatch(daybook, /class="db-head"/, 'the old separate head is gone');
+});
+
+test('two periods that do not touch are separated by a gap line', () => {
+  assert.match(daybook, /durationWords\(gap\)\} فاضية/, 'the gap is written in words');
+  assert.match(dayCss, /\.db-gap::before, \.db-gap::after/, 'a dashed line on both sides of the words');
+});
+
+test('the time log keeps just its total; the goal bar belongs to the work sessions', () => {
+  assert.match(daybook, /class="db-sum"><span>المجموع:<\/span> <b>\$\{durationWords\(mins\)\}<\/b>/, 'the total is words, not digits');
+  const log = daybook.slice(daybook.indexOf('const logHtml'), daybook.indexOf('// A session is a free-standing circle'));
+  assert.doesNotMatch(log, /db-goal/, 'the time log has no goal bar and no percentage');
+  const sessions = daybook.slice(daybook.indexOf('const sessionsHtml'), daybook.indexOf('function bodyHtml'));
+  assert.match(sessions, /\$\{goalHtml\(stats\.minutes\)\}/, 'the sessions tab carries the goal bar');
+  assert.match(daybook, /role="progressbar"[^>]*aria-valuemax="\$\{goal\}"/, 'the bar measures against the goal');
+  assert.match(daybook, /class="db-goal-note">\$\{num\(pct\)\}٪ من هدف/, 'the percentage is written under the bar');
+  assert.match(dayCss, /\.db-goal i \{[^}]*background: var\(--moon\)/, 'the bar fills with the app gold');
+  assert.match(dayCss, /\.db-sum \{[^}]*font-size: 13px/, 'the total stays small');
+  assert.match(html, /id="goalHours"/, 'the goal is a setting');
+});
+
+test('deleting a period offers an undo bar', () => {
+  assert.match(daybook, /className = 'db-toast'/);
+  assert.match(daybook, /MESSAGES\.UNDO/);
+  assert.match(dayCss, /\.db-toast \{[^}]*position: fixed/, 'the bar floats above the page');
+});
+
+test('a note is a bullet list that folds after three lines', () => {
+  assert.match(daybook, /NOTE_PREVIEW = 3/);
+  assert.match(daybook, /عرض المزيد/);
+  assert.match(dayCss, /\.db-note-list li::before \{ content: "•"/, 'every line gets a bullet');
+  assert.match(dayCss, /\.db-note-list li:only-child::before \{ content: none/, 'a one-line note stays plain, as in the mockup');
+});
+
+test('the goal bar sits under the sessions total only', () => {
+  const log = daybook.slice(daybook.indexOf('const logHtml'), daybook.indexOf('// A session is a free-standing circle'));
+  const sessions = daybook.slice(daybook.indexOf('const sessionsHtml'), daybook.indexOf('function bodyHtml'));
+  assert.match(sessions, /goalHtml\(stats\.minutes\)/, 'the sessions footer carries the goal');
+  assert.doesNotMatch(log, /goalHtml|db-goal/, 'the time log has neither the bar nor the percentage');
+  assert.match(log, /db-sum/, 'the time log still shows its own total in words');
+});
+
+test('the bullet markers stay visible while typing a note', () => {
+  assert.match(dayCss, /\.db-note-box \{[^}]*background-image: radial-gradient/, 'a dot per line inside the box');
+  assert.match(dayCss, /\.db-note-box \{[^}]*background-size: 6px 25\.6px/, 'the dots follow the line rhythm');
+  assert.match(daybook, /placeholder="أضف ملاحظة…"/, 'an empty box shows the placeholder, not a stray dot');
+});
+
+test('the selected type tab gets a gold fill as well as its border', () => {
+  assert.match(dayCss, /\.daybook \.seg \.day-chip\[aria-pressed="true"\] \{ background: var\(--moon-fill\)/, 'a light gold fill');
 });
 
 test('daybook type sizes step up on wider screens', () => {
@@ -64,7 +139,7 @@ test('a break can be added right after a break: the break line is always the las
 
 test('the notes box and the time-log fields each keep their own complete rules', () => {
   assert.match(dayCss, /\.db-notes \{[^}]*border: 1px solid var\(--rule\)[^}]*background: var\(--wash\)/, 'the notes box keeps its border and background');
-  assert.match(dayCss, /\.db-log input \{[^}]*border: 1px solid var\(--rule\)[^}]*background: var\(--wash\)/, 'the log inputs keep their border and background');
+  assert.match(dayCss, /\.db-capsule \{[^}]*border: 1px solid var\(--rule\)[^}]*background: var\(--wash\)/, 'the time capsule keeps its border and background');
   assert.doesNotMatch(dayCss, /\.db-notes\s*,|,\s*\.db-notes/, 'the notes box shares no selector with another part');
 });
 

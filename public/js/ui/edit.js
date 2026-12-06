@@ -1,7 +1,8 @@
 // The notebook settings dialog: account, sound, notifications, apply to the coming weeks, backup and reset.
 // The tasks themselves are edited on the grid (the + on each period and the ⋮ menu on each row).
 import { $ } from '../dom.js';
-import { editableItems } from '../store.js';
+import { LIMITS } from '../config.js';
+import { editableItems, goalMinutes } from '../store.js';
 import { ask, say } from './dialogs.js';
 import { createPushSettings } from './pushSettings.js';
 
@@ -18,6 +19,9 @@ export function createEdit({ store, sync, onClosed, onPushChanged = () => {} }) 
     $('#acctName').textContent = store.user ? store.user.name : '';
     $('#acctMail').textContent = store.user ? store.user.email : '';
     $('#adminLink').hidden = !(store.user && store.user.isAdmin);
+    const hours = $('#goalHours');
+    hours.max = String(Math.round(LIMITS.MAX_DAY_GOAL / 60));
+    hours.value = String(Math.round(goalMinutes(store) / 60));
     pushUi.render();
   }
 
@@ -40,6 +44,21 @@ export function createEdit({ store, sync, onClosed, onPushChanged = () => {} }) 
       button.disabled = false;
     }
   }
+
+  // The day's goal: hours in the dialog, minutes on the server.
+  function saveGoal() {
+    const input = $('#goalHours');
+    const hours = Math.round(Number(input.value));
+    if (!Number.isFinite(hours) || hours < 1) { input.value = String(Math.round(goalMinutes(store) / 60)); return; }
+    const minutes = Math.min(LIMITS.MAX_DAY_GOAL, hours * 60);
+    input.value = String(Math.round(minutes / 60));
+    if (minutes === goalMinutes(store)) return;
+    store.goal = minutes;
+    sync.markGoalDirty();
+    onClosed();
+  }
+  $('#goalHours').addEventListener('change', saveGoal);
+  $('#goalHours').addEventListener('blur', saveGoal);
 
   $('#editBtn').onclick = open;
   $('#dlgClose').onclick = () => dialog.close();

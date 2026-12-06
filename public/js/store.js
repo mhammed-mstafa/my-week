@@ -2,6 +2,7 @@
 //
 // Every loaded week carries the habit rows it shows (`week.items`) and whether they are its own (`week.own`) or
 // borrowed from an earlier week until something is written to it. The rows on screen are those of `store.cur`.
+import { DEFAULT_DAY_GOAL } from './config.js';
 import { todayKey } from './dates.js';
 import { emptyWeek } from './week.js';
 
@@ -11,6 +12,7 @@ export const createStore = () => {
   const thisWeek = todayKey();
   return {
     user: null,
+    goal: DEFAULT_DAY_GOAL, // minutes of the day's time log it aims for (the account's setting)
     state: emptyNotebook(),
     cur: thisWeek, // the week on screen
     target: thisWeek, // where the last prev/next click is heading, so a quick double click moves two weeks
@@ -19,6 +21,9 @@ export const createStore = () => {
 };
 
 const NO_ITEMS = Object.freeze([]);
+
+// The daily goal in minutes: what the account saved, or the five hours a new account starts with.
+export const goalMinutes = store => (store.goal > 0 ? store.goal : DEFAULT_DAY_GOAL);
 
 export const weekOf = (store, k) => store.state.weeks[k] || null;
 export const ensureWeek = (store, k) => (store.state.weeks[k] ||= emptyWeek());

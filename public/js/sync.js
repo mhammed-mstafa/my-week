@@ -57,13 +57,14 @@ export function createSync(store, hooks) {
   const pendingLoads = new Map();
   const status = { saveFailed: false, limitHit: false, loadFailed: false };
   let baseItems = null; // the starting rows of a new notebook, waiting to be saved
+  let goalDirty = false; // the day's time-log goal changed and has not been sent
   const itemWeeks = new Set(); // weeks whose own rows changed
   let pushTimer, retryTimer;
   let inflight = 0, pushCount = 0, lastSync = 0;
   let paused = false; // a request that replaces the whole notebook is running
   let epoch = 0; // a new account/notebook invalidates every request still on its way
 
-  const hasDirty = () => !!baseItems || itemWeeks.size > 0 || dirty.size > 0;
+  const hasDirty = () => !!baseItems || goalDirty || itemWeeks.size > 0 || dirty.size > 0;
   const idle = async () => { while (inflight) await sleep(TIMING.IDLE_POLL_MS); };
   const persist = () => { if (hooks.onPersist) hooks.onPersist(); };
   const offline = () => !!(hooks.isOffline && hooks.isOffline());
@@ -73,7 +74,7 @@ export function createSync(store, hooks) {
   const stopTimers = () => { clearTimeout(pushTimer); clearTimeout(retryTimer); };
   const clearStatus = () => { status.saveFailed = status.limitHit = status.loadFailed = false; notifyStatus(); };
   const forgetRequests = () => { epoch++; pendingLoads.clear(); };
-  const forgetEdits = () => { baseItems = null; itemWeeks.clear(); dirty.clear(); };
+  const forgetEdits = () => { baseItems = null; goalDirty = false; itemWeeks.clear(); dirty.clear(); };
   const setLoaded = keys => { loaded.clear(); keys.forEach(k => loaded.add(k)); };
 
   function schedulePush() {
@@ -120,6 +121,12 @@ export function createSync(store, hooks) {
     persist();
     schedulePush();
   }
+  // The daily goal of the time log is one number per account, saved on its own.
+  function markGoalDirty() {
+    goalDirty = true;
+    persist();
+    schedulePush();
+  }
   function remerge(pendingByWeek) {
     for (const [k, pending] of pendingByWeek) {
       if (!dirty.has(k)) dirty.set(k, newDirtyFields());
@@ -133,6 +140,10 @@ export function createSync(store, hooks) {
     if (baseItems) {
       const items = baseItems;
       parts.push({ body: { items }, redo: () => { baseItems ||= items; } });
+    }
+    if (goalDirty) {
+      const goal = store.goal;
+      parts.push({ body: { goal }, redo: () => { goalDirty = true; } });
     }
     const taken = new Map(dirty), itemKeys = new Set(itemWeeks);
     const entries = Object.entries(weeksDelta(taken, store.state.weeks, itemKeys));
@@ -269,6 +280,7 @@ export function createSync(store, hooks) {
   function exportPending() {
     if (inflight) return null;
     const out = {};
+    if (goalDirty) out.goal = store.goal;
     for (const [k, marks] of dirty) out[k] = Object.fromEntries(WEEK_FIELDS.map(f => [f, [...marks[f]]]));
     return { base: baseItems, itemWeeks: [...itemWeeks], dirty: out };
   }
@@ -278,6 +290,7 @@ export function createSync(store, hooks) {
   function restorePending(saved) {
     if (!saved || typeof saved !== 'object') return;
     if (Array.isArray(saved.base)) baseItems = saved.base;
+    if (saved.goal > 0) { store.goal = saved.goal; goalDirty = true; }
     if (Array.isArray(saved.itemWeeks)) saved.itemWeeks.forEach(k => { if (typeof k === 'string') itemWeeks.add(k); });
     for (const [k, fields] of Object.entries(saved.dirty && typeof saved.dirty === 'object' ? saved.dirty : {})) {
       if (!fields || typeof fields !== 'object') continue;
@@ -390,7 +403,7 @@ export function createSync(store, hooks) {
   }
 
   return {
-    hasDirty, schedulePush, markDirty, markItemsDirty, markBaseDirty, applyForward, push, pushOnHide, flush,
+    hasDirty, schedulePush, markDirty, markGoalDirty, markItemsDirty, markBaseDirty, applyForward, push, pushOnHide, flush,
     whilePaused, discardPending, loadWeeks, resync, adoptSession, setLoaded, clear, setLoadFailed,
     exportPending, restorePending, refreshStatus: notifyStatus,
     epoch: () => epoch,

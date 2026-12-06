@@ -6,13 +6,13 @@ import { daysSummary, moveItem } from '../../public/js/week.js';
 const item = days => ({ id: 'x', name: 'x', period: 'sobh', track: false, days });
 
 test('daysSummary: every day, all but one, a few', () => {
-  assert.deepEqual(daysSummary(item(ALL_DAYS)), { text: 'كل يوم', count: '٧ أيام' });
+  assert.deepEqual(daysSummary(item(ALL_DAYS)), { text: 'كل يوم', count: '7 أيام' });
   const sixNoFriday = daysSummary(item(ALL_DAYS ^ (1 << 6)));
   assert.equal(sixNoFriday.text, 'كل يوم ما عدا الجمعة');
-  assert.equal(sixNoFriday.count, '٦ أيام');
+  assert.equal(sixNoFriday.count, '6 أيام');
   assert.equal(daysSummary(item(1)).count, 'يوم واحد');
   assert.equal(daysSummary(item(0b11)).count, 'يومان');
-  assert.equal(daysSummary(item(0b111)).count, '٣ أيام');
+  assert.equal(daysSummary(item(0b111)).count, '3 أيام');
   assert.equal(daysSummary({ id: 'old' }).text, 'كل يوم'); // rows saved before the mask existed
 });
 

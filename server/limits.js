@@ -11,9 +11,12 @@ module.exports = {
   // The per-day section (notes, time log, work sessions).
   MAX_DAY_NOTES: 5000,
   MAX_LOG_ROWS: 30,
-  MAX_LOG_TEXT: 100,
+  MAX_LOG_TEXT: 300,
   MAX_SESSIONS: 40,
   MAX_SESSION_MIN: 240,
+  // The time log's daily goal, in minutes (the setting defaults to five hours).
+  MAX_DAY_GOAL: 1440,
+  DEFAULT_DAY_GOAL: 300,
   MAX_IMPORT_WEEKS: 2000,
   // Admin dashboard.
   ADMIN_PAGE_SIZE: 20,
