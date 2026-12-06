@@ -43,18 +43,12 @@ export function ensureDay(week, index) {
 export const defaultDay = todayIdx => (todayIdx >= 0 && todayIdx < DAYS_IN_WEEK ? todayIdx : 0);
 
 // A short line for the day chips: what the day holds (of its chosen type only), '' when empty.
-// Counts read as Arabic prose, the same way the day section writes them: "٣ فترات", "١١ فترة".
 export function daySummary(day) {
   if (day.t === 'notes') return day.n.trim() ? 'ملاحظات' : '';
-  if (day.t === 'log') {
-    const n = day.l.length;
-    if (!n) return '';
-    const t = n % 100;
-    return n === 1 ? 'فترة واحدة' : n === 2 ? 'فترتان' : `${arNumber(n)} ${t >= 3 && t <= 10 ? 'فترات' : 'فترة'}`;
-  }
+  if (day.t === 'log') return day.l.length ? `${day.l.length} فترات` : '';
   if (day.t === 'sessions') {
     const s = sessionStats(day.w);
-    return s.total ? `${arNumber(s.done)} من ${arNumber(s.total)}` : '';
+    return s.total ? `${s.done}/${s.total}` : '';
   }
   return '';
 }

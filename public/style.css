@@ -814,7 +814,7 @@ a.btn { text-decoration: none; }
 /* خانة "ماذا فعلت": صندوق زي الأصل، والنقط جوّاه */
 .db-note-view {
   display: block; width: 100%; min-height: 44px; padding: 10px 12px; box-sizing: border-box;
-  border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface-card); cursor: text;
+  border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--wash); cursor: text;
 }
 .db-note-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .db-note-list li { position: relative; padding-inline-start: 16px; font-size: 16px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
@@ -829,7 +829,7 @@ a.btn { text-decoration: none; }
 }
 .db-note-box {
   width: 100%; min-height: 44px; padding: 10px 26px 10px 12px; resize: none; overflow: hidden; box-sizing: border-box;
-  border-radius: var(--r-sm); border: 1px solid var(--rule-strong); background-color: var(--surface-card);
+  border-radius: var(--r-sm); border: 1px solid var(--rule); background-color: var(--wash);
   font-family: inherit; font-size: 16px; line-height: 25.6px; color: var(--ink);
   /* النقط تفضل ظاهرة وأنت بتكتب: نقطة لكل سطر على نفس إيقاع السطور (سطر = ٢٥٫٦px) */
   background-image: radial-gradient(circle, var(--moon-text) 1.6px, transparent 1.7px);
