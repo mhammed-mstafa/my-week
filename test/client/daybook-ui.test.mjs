@@ -83,7 +83,7 @@ test('two periods that do not touch are separated by a gap line', () => {
 test('the total is small and in words, with the bar and its percentage under it', () => {
   assert.match(daybook, /class="db-sum"><span>المجموع:<\/span> <b>\$\{durationWords\(mins\)\}<\/b>/, 'the total is words, not digits');
   assert.match(daybook, /role="progressbar"[^>]*aria-valuemax="\$\{goal\}"/, 'the bar measures against the goal');
-  assert.match(daybook, /class="db-goal-note">\$\{arNumber\(pct\)\}٪ من هدف/, 'the percentage is written under the bar');
+  assert.match(daybook, /class="db-goal-note">\$\{num\(pct\)\}٪ من هدف/, 'the percentage is written under the bar');
   assert.match(dayCss, /\.db-goal i \{[^}]*background: var\(--moon\)/, 'the bar fills with the app gold');
   assert.match(dayCss, /\.db-sum \{[^}]*font-size: 13px/, 'the total stays small');
   assert.match(html, /id="goalHours"/, 'the goal is a setting');

@@ -141,15 +141,14 @@ export const logMinutes = rows =>
 export const formatDuration = min => `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
 
 // ---- words for a length of time ----
-// The total of the day reads as words, not digits: "٣ ساعات و٥٠ دقيقة". The app's numbers are Arabic-Indic here
-// because this line is prose, while the times themselves stay as the phone writes them (05:30 AM).
-const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-export const arNumber = n => String(n).replace(/\d/g, d => AR_DIGITS[+d]);
+// The total of the day reads as words, not digits: "3 ساعات و50 دقيقة". Every number on the page is written in
+// latin digits (0-9); only the words around them are Arabic.
+export const num = n => String(n);
 // Arabic counts by the last two digits: 3–10 take the plural, 11 and up go back to the singular.
 const count = (n, few, many) => { const t = n % 100; return t >= 3 && t <= 10 ? few : many; };
-const hoursWords = n => (n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${arNumber(n)} ${count(n, 'ساعات', 'ساعة')}`);
-const minutesWords = n => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : `${arNumber(n)} ${count(n, 'دقائق', 'دقيقة')}`);
-// 230 -> "٣ ساعات و٥٠ دقيقة"; 46 -> "٤٦ دقيقة"; 300 -> "٥ ساعات"; 0 -> "٠ دقيقة"
+const hoursWords = n => (n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : `${num(n)} ${count(n, 'ساعات', 'ساعة')}`);
+const minutesWords = n => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : `${num(n)} ${count(n, 'دقائق', 'دقيقة')}`);
+// 230 -> "3 ساعات و50 دقيقة"; 46 -> "46 دقيقة"; 300 -> "5 ساعات"; 0 -> "0 دقيقة"
 export function durationWords(total) {
   const m = Math.max(0, Math.round(Number(total) || 0));
   const h = Math.floor(m / 60), r = m % 60;

@@ -74,24 +74,24 @@ test('notes: Enter continues a list, a ticked box continues as an empty box, an 
 });
 
 test('the total reads in words: hours, minutes, and the Arabic counts that go with each', () => {
-  assert.equal(durationWords(230), '٣ ساعات و٥٠ دقيقة');
-  assert.equal(durationWords(46), '٤٦ دقيقة');
-  assert.equal(durationWords(300), '٥ ساعات');
+  assert.equal(durationWords(230), '3 ساعات و50 دقيقة');
+  assert.equal(durationWords(46), '46 دقيقة');
+  assert.equal(durationWords(300), '5 ساعات');
   // 3–10 take the plural, 11 and up go back to the singular.
-  assert.equal(durationWords(4), '٤ دقائق');
-  assert.equal(durationWords(11), '١١ دقيقة');
-  assert.equal(durationWords(46), '٤٦ دقيقة');
-  assert.equal(durationWords(50), '٥٠ دقيقة');
-  assert.equal(durationWords(226), '٣ ساعات و٤٦ دقيقة');
-  assert.equal(durationWords(110), 'ساعة و٥٠ دقيقة');
+  assert.equal(durationWords(4), '4 دقائق');
+  assert.equal(durationWords(11), '11 دقيقة');
+  assert.equal(durationWords(46), '46 دقيقة');
+  assert.equal(durationWords(50), '50 دقيقة');
+  assert.equal(durationWords(226), '3 ساعات و46 دقيقة');
+  assert.equal(durationWords(110), 'ساعة و50 دقيقة');
   assert.equal(durationWords(2), 'دقيقتين');
   assert.equal(durationWords(1), 'دقيقة');
-  assert.equal(durationWords(45), '٤٥ دقيقة');
+  assert.equal(durationWords(45), '45 دقيقة');
   assert.equal(durationWords(60), 'ساعة');
   assert.equal(durationWords(120), 'ساعتين');
   assert.equal(durationWords(61), 'ساعة ودقيقة');
-  assert.equal(durationWords(0), '٠ دقيقة');
-  assert.equal(durationWords(12 * 60), '١٢ ساعة');
+  assert.equal(durationWords(0), '0 دقيقة');
+  assert.equal(durationWords(12 * 60), '12 ساعة');
 });
 
 test('the gaps between periods are the empty minutes between one end and the next start', () => {

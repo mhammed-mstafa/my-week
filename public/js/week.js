@@ -115,13 +115,13 @@ export const doneByDay = (items, week) =>
     items.filter(it => dayOn(it, day) && checksOf(week, it.id)[day] === CHECK_DONE).length);
 
 // ---- add-item card helpers (no DOM) ----
-const arDigits = n => n.toLocaleString('ar-EG');
-// "كل يوم" / "كل يوم ما عدا الجمعة" / the tracked days' short names, plus the count ("٦ أيام").
+const digits = n => n.toLocaleString('en-US');
+// "كل يوم" / "كل يوم ما عدا الجمعة" / the tracked days' short names, plus the count ("6 أيام").
 export function daysSummary(item, names = DAYS, shortNames = DAYS_SHORT) {
   const on = [], off = [];
   for (let d = 0; d < DAYS_IN_WEEK; d++) (dayOn(item, d) ? on : off).push(d);
   const n = on.length;
-  const count = n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${arDigits(n)} ${n <= 10 ? 'أيام' : 'يومًا'}`;
+  const count = n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${digits(n)} ${n <= 10 ? 'أيام' : 'يومًا'}`;
   const text = n === DAYS_IN_WEEK ? 'كل يوم' : n === DAYS_IN_WEEK - 1 ? `كل يوم ما عدا ${names[off[0]]}` : on.map(d => shortNames[d]).join('، ');
   return { text, count };
 }

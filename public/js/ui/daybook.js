@@ -6,7 +6,7 @@ import { addDays, fromKey } from '../dates.js';
 import { $, cls, esc } from '../dom.js';
 import { ensureWeek, goalMinutes, weekOf } from '../store.js';
 import {
-  BOX, BULLET, LOG_ERRORS, addToList, arNumber, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, durationWords, ensureDay,
+  BOX, BULLET, LOG_ERRORS, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, durationWords, ensureDay, num,
   formatDuration, groupSessions, isDayType, logGaps, logMinutes, newBreak, newLogRow, newSession, noteLines, parseMinutes, toMinutes,
   sessionStats, toggleMark, toggleSession, toggleTick,
 } from '../day.js';
@@ -120,7 +120,7 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     const goal = goalMinutes(store);
     const pct = goal ? Math.min(100, Math.round((minutes / goal) * 100)) : 0;
     return `<div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(minutes, goal)}"><i style="width:${pct}%"></i></div>
-      <p class="db-goal-note">${arNumber(pct)}٪ من هدف ${durationWords(goal)}</p>`;
+      <p class="db-goal-note">${num(pct)}٪ من هدف ${durationWords(goal)}</p>`;
   };
 
   const logHtml = day => {
