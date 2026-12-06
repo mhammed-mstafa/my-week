@@ -19,7 +19,7 @@
   --moon-mare: oklch(.8 .08 85);
   --moon-text: var(--moon);
   --moon-tint: color-mix(in srgb, var(--moon) 9%, transparent);
-  /* خلفية أوضح للاختيار: التبويب المختار في قسم اليوم */
+  /* خلفية أوضح للاختيار: التبويب المختار في شريط الأنواع */
   --moon-fill: color-mix(in srgb, var(--moon) 20%, transparent);
   --moon-glow: rgba(242, 216, 154, .55);
   --miss: oklch(.72 .02 265);
@@ -808,11 +808,15 @@ a.btn { text-decoration: none; }
 .db-note-empty { display: inline-block; padding: 2px; color: var(--ink-2); font-size: 16px; }
 .db-note-more { margin-top: 2px; padding: 2px; border: 0; background: none; color: var(--moon-text); font: inherit; font-size: 13px; font-weight: 600; }
 .db-note-box {
-  width: 100%; min-height: 34px; padding: 6px 10px; resize: none; overflow: hidden;
-  border-radius: var(--r-sm); border: 1px solid var(--moon-text); background: var(--wash);
-  font-family: inherit; font-size: 16px; line-height: 1.6; color: var(--ink);
+  width: 100%; min-height: 34px; padding: 6px 26px 6px 10px; resize: none; overflow: hidden;
+  border-radius: var(--r-sm); border: 1px solid var(--moon-text); background-color: var(--wash);
+  font-family: inherit; font-size: 16px; line-height: 25.6px; color: var(--ink);
+  /* النقط تفضل ظاهرة وأنت بتكتب: نقطة لكل سطر على نفس إيقاع السطور (سطر = ٢٥٫٦px) */
+  background-image: radial-gradient(circle, var(--ink-2) 1.6px, transparent 1.7px);
+  background-size: 6px 25.6px; background-repeat: repeat-y; background-position: right 9px top 6px;
 }
 .db-note-box:focus { outline: none; }
+.db-note-box:placeholder-shown { background-image: none; }
 /* الفترة الفاضية بين فترتين غير متصلتين */
 .db-gap { display: flex; align-items: center; gap: var(--space-sm); color: var(--ink-2); font-size: 12px; }
 .db-gap::before, .db-gap::after { content: ""; flex: 1; height: 1px; background: repeating-linear-gradient(90deg, var(--rule-strong) 0 4px, transparent 4px 8px); }

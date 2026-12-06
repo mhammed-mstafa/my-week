@@ -79,7 +79,7 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return `<div class="${cls('db-note', editing && 'typing')}" data-i="${i}">
       <div class="db-note-view" data-act="note-edit" data-i="${i}" role="button" tabindex="0" ${editing ? 'hidden' : ''}>${list}</div>
       ${editing ? '' : more}
-      <textarea class="db-note-box" data-f="x" data-i="${i}" rows="1" aria-label="ماذا فعلت" ${editing ? '' : 'hidden'}>${esc(row.x || '')}</textarea>
+      <textarea class="db-note-box" data-f="x" data-i="${i}" rows="1" placeholder="أضف ملاحظة…" aria-label="ماذا فعلت" ${editing ? '' : 'hidden'}>${esc(row.x || '')}</textarea>
     </div>`;
   }
 
@@ -105,17 +105,24 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     return `<div class="db-gap" aria-label="فترة فاضية ${durationWords(gap)}"><span>${durationWords(gap)} فاضية</span></div>`;
   }
 
+  // The day's goal belongs to the work sessions: they are what the working hours are measured on. The time log
+  // holds everything (work, errands, going out), so it only shows its own total in words.
+  const goalHtml = minutes => {
+    const goal = goalMinutes(store);
+    const pct = goal ? Math.min(100, Math.round((minutes / goal) * 100)) : 0;
+    return `<div class="db-goal-wrap">
+        <div class="db-goal-top"><b class="db-words">${durationWords(minutes)}</b><small>من ${durationWords(goal)}</small></div>
+        <div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(minutes, goal)}"><i style="width:${pct}%"></i></div>
+      </div>`;
+  };
+
   const logHtml = day => {
-    const mins = logMinutes(day.l), goal = goalMinutes(store);
-    const pct = goal ? Math.min(100, Math.round((mins / goal) * 100)) : 0;
+    const mins = logMinutes(day.l);
     return `<div class="db-rows">${day.l.map((r, i) => gapHtml(day.l, i) + logRowHtml(r, i)).join('')}</div>
       <p class="db-err" role="alert" hidden></p>
       <div class="db-foot">
         <button type="button" class="btn compact" data-act="add-log" ${day.l.length >= LIMITS.MAX_LOG_ROWS ? 'disabled' : ''}><i class="ph-bold ph-plus"></i> إضافة فترة</button>
-        <div class="db-goal-wrap">
-          <div class="db-goal-top"><b class="db-words">${durationWords(mins)}</b><small>من ${durationWords(goal)}</small></div>
-          <div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(mins, goal)}"><i style="width:${pct}%"></i></div>
-        </div>
+        <b class="db-words">${durationWords(mins)}</b>
       </div>`;
   };
 
@@ -161,7 +168,8 @@ export function createDaybook({ store, sync, sound, onShareDay }) {
     }).join('');
     return `<p class="db-err" role="alert" hidden></p>
       <div class="db-list">${parts}</div>
-      <p class="db-total">${stats.total ? `أنجزت ${stats.done} من ${stats.total} جلسات${stats.minutes ? ` · ${stats.minutes} دقيقة` : ''}` : ''}</p>`;
+      <p class="db-total">${stats.total ? `أنجزت ${stats.done} من ${stats.total} جلسات` : ''}</p>
+      <div class="db-foot">${goalHtml(stats.minutes)}</div>`;
   };
 
   function bodyHtml(day) {

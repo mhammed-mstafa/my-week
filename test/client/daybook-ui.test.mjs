@@ -91,6 +91,20 @@ test('a note is a bullet list that folds after three lines', () => {
   assert.match(dayCss, /\.db-note-list li::before \{ content: "•"/, 'every line gets a bullet');
 });
 
+test('the daily goal sits on the work sessions, not on the time log', () => {
+  const log = daybook.slice(daybook.indexOf('const logHtml'), daybook.indexOf('// A session is a free-standing circle'));
+  const sessions = daybook.slice(daybook.indexOf('const sessionsHtml'), daybook.indexOf('function bodyHtml'));
+  assert.match(sessions, /goalHtml\(stats\.minutes\)/, 'the sessions footer carries the goal');
+  assert.doesNotMatch(log, /db-goal/, 'the time log has no goal bar');
+  assert.match(log, /db-words/, 'the time log still shows its own total in words');
+});
+
+test('the bullet markers stay visible while typing a note', () => {
+  assert.match(dayCss, /\.db-note-box \{[^}]*background-image: radial-gradient/, 'a dot per line inside the box');
+  assert.match(dayCss, /\.db-note-box \{[^}]*background-size: 6px 25\.6px/, 'the dots follow the line rhythm');
+  assert.match(daybook, /placeholder="أضف ملاحظة…"/, 'an empty box shows the placeholder, not a stray dot');
+});
+
 test('the selected type tab gets a gold fill as well as its border', () => {
   assert.match(dayCss, /\.daybook \.seg \.day-chip\[aria-pressed="true"\] \{ background: var\(--moon-fill\)/, 'a light gold fill');
 });
