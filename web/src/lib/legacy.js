@@ -5,6 +5,7 @@ export { BREAK_DEFAULT_MIN, BREAK_STEP_MIN, CHECK_LABELS, DAYS, DAYS_SHORT, DAY_
 export { addDays, fromKey, keyOf, prevKey, shiftWeek, todayKey, weekHijriText, weekKeyOf, weekRangeText } from '@legacy/dates.js';
 export { MOON_RADIUS, moonPath } from '@legacy/moon.js';
 export { editableItems, emptyNotebook, ensureWeek, itemsOf, createStore, startNotebook, weekOf } from '@legacy/store.js';
+export { pushGetSettings, pushPutSettings, pushSubscribe, pushTest, pushUnsubscribe, pushVapidKey } from '@legacy/api.js';
 export { createSync } from '@legacy/sync.js';
 export { createSound } from '@legacy/sound.js';
 export { confetti } from '@legacy/ui/confetti.js';

@@ -7,11 +7,14 @@ import { ask, say, useSwipeClose } from '@/lib/dialogs.js';
 import { createBackup } from '@/lib/backup.js';
 import { sound } from '@/lib/sound.js';
 import { THEME_CHOICES as themeChoices } from '@legacy/ui/theme.js';
+import { initPush } from '@/lib/pushUi.js';
+import NotificationsDialog from '@/components/NotificationsDialog.vue';
 import { useSession } from '@/stores/session.js';
 
 const session = useSession();
 const nb = session.notebook;
 const dlg = ref(null);
+const push = ref(null);
 const listEl = ref(null);
 const importBtn = ref(null);
 const resetBtn = ref(null);
@@ -35,6 +38,7 @@ watch(() => session.editOpen, open => {
   const el = dlg.value;
   if (open && !el.open) {
     weekKey.value = nb.cur;
+    initPush();
     el.showModal();
   } else if (!open && el.open) el.close();
 }, { flush: 'post' });
@@ -151,6 +155,7 @@ const periods = Object.entries(PERIODS);
       <div class="act-group">
         <div class="act-label">الإدارة</div>
         <div class="act-card">
+          <button id="pushManage" class="btn" @click="push.open()"><span class="act-ic"><i class="ph ph-bell" /></span><span class="act-t"><b>إدارة الإشعارات</b><small>تذكير يومي وملخص الأسبوع</small></span></button>
           <button id="applyForward" class="btn" :disabled="applying" @click="applyForward"><span class="act-ic"><i class="ph ph-copy" /></span><span class="act-t"><b>طبّق على الأسابيع القادمة</b><small>مهام هذا الأسبوع تبقى للي بعده</small></span></button>
         </div>
       </div>
@@ -171,4 +176,5 @@ const periods = Object.entries(PERIODS);
       <input id="importFile" ref="importFile" type="file" accept="application/json,.json" hidden @change="onFile">
     </div>
   </dialog>
+  <NotificationsDialog ref="push" />
 </template>
