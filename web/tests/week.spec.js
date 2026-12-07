@@ -26,7 +26,7 @@ describe('week screen', () => {
   it('renders one row per habit, grouped under period headings, with 7 cells each', async () => {
     const { w } = await ready();
     expect(w.findAll('.row')).toHaveLength(2);
-    expect(w.findAll('h3.period').map(h => h.text())).toEqual(['الصبح', 'المغرب']);
+    expect(w.findAll('h3.period').map(h => h.element.dataset.p)).toEqual(['sobh', 'dhuhr', 'asr', 'maghrib', 'isha']);
     expect(w.findAll('.row')[0].findAll('button.cb')).toHaveLength(7);
     expect(w.find('#pct').text()).toBe('0%');
   });
@@ -53,14 +53,13 @@ describe('week screen', () => {
     expect(session.notebook.state.weeks[todayKey()].end.a).toBe('صفحة ١٠');
   });
 
-  it('edit dialog adds and removes habits', async () => {
+  it('the settings dialog keeps settings only: tasks are edited on the grid now', async () => {
     const { w, session } = await ready();
     await w.find('#editBtn').trigger('click');
     expect(session.editOpen).toBe(true);
-    await w.find('#addItem').trigger('click');
-    await flushPromises();
-    expect(w.findAll('.row')).toHaveLength(3);
-    expect(w.findAll('.edit-row')).toHaveLength(3);
+    expect(w.find('#editList').exists()).toBe(false);
+    expect(w.find('#addItem').exists()).toBe(false);
+    expect(w.find('#applyForward').exists()).toBe(true);
   });
 
   it('shows an empty state with an add button when there are no habits', async () => {

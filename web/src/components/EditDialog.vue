@@ -1,8 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
-import {
-  DAYS, DAYS_SHORT, LIMITS, PERIODS, allDaysOn, dayOn, editableItems, newItem, periodOf, toggleAllDays, toggleDay, weekRangeText,
-} from '@/lib/legacy.js';
+import { ref, watch } from 'vue';
 import { ask, say, useSwipeClose } from '@/lib/dialogs.js';
 import { createBackup } from '@/lib/backup.js';
 import { sound } from '@/lib/sound.js';
@@ -12,7 +9,6 @@ import { useSession } from '@/stores/session.js';
 const session = useSession();
 const nb = session.notebook;
 const dlg = ref(null);
-const listEl = ref(null);
 const importBtn = ref(null);
 const resetBtn = ref(null);
 const importFile = ref(null);
@@ -26,10 +22,6 @@ function pickTheme(key) {
 const weekKey = ref(nb.cur); // fixed while the dialog is open: a background refresh must not move it
 const applying = ref(false);
 useSwipeClose(dlg);
-
-const items = computed(() => (session.editOpen ? editableItems(nb, weekKey.value) : []));
-const full = computed(() => items.value.length >= LIMITS.MAX_ITEMS);
-const changed = () => session.sync.markItemsDirty(weekKey.value);
 
 watch(() => session.editOpen, open => {
   const el = dlg.value;
@@ -46,34 +38,6 @@ function onClose() {
 const onBackdrop = e => { if (e.target === dlg.value && !busy.value) dlg.value.close(); };
 const onCancel = e => { if (busy.value) e.preventDefault(); };
 
-async function addItem() {
-  if (full.value) return;
-  items.value.push(newItem());
-  changed();
-  await nextTick();
-  const name = listEl.value.lastElementChild.querySelector('input[type=text]');
-  name.focus();
-  name.select();
-}
-defineExpose({ addItem });
-
-async function remove(item) {
-  if (!await ask('حذف هذه المهمة من هذا الأسبوع؟ (بياناته السابقة تبقى محفوظة)', 'حذف المهمة', true)) return;
-  const index = items.value.findIndex(x => x.id === item.id);
-  if (index < 0) return;
-  items.value.splice(index, 1);
-  changed();
-}
-function move(item, delta) {
-  const list = items.value, i = list.findIndex(x => x.id === item.id), j = i + delta;
-  if (i < 0 || j < 0 || j >= list.length) return;
-  [list[i], list[j]] = [list[j], list[i]];
-  changed();
-}
-function pickDay(item, day) {
-  item.days = day === 'all' ? toggleAllDays(item) : toggleDay(item, day);
-  changed();
-}
 async function applyForward() {
   if (!await ask('ستصبح مهام هذا الأسبوع وأيام تتبّعها هي مهام كل الأسابيع القادمة. بياناتها لا تُمسح. متابعة؟', 'تطبيق')) return;
   applying.value = true;
@@ -97,13 +61,12 @@ function onFile(e) {
   e.target.value = '';
   if (file) backup.importFile(file, importBtn.value);
 }
-const periods = Object.entries(PERIODS);
 </script>
 
 <template>
   <dialog id="dlg" ref="dlg" aria-labelledby="dlgTitle" :inert="busy" @close="onClose" @click="onBackdrop" @cancel="onCancel">
     <div class="dlg-head">
-      <h2 id="dlgTitle">تعديل الدفتر</h2>
+      <h2 id="dlgTitle">إعدادات الدفتر</h2>
       <button id="dlgClose" class="icon-btn" aria-label="إغلاق" @click="dlg.close()"><i class="ph-bold ph-x" /></button>
     </div>
     <div class="dlg-body">
@@ -119,35 +82,6 @@ const periods = Object.entries(PERIODS);
       </div>
       <h4>الصوت</h4>
       <label class="share-opt"><input id="soundToggle" v-model="soundOn" type="checkbox" @change="setSound"> المؤثرات الصوتية</label>
-      <h4>المهام (تظهر كصفوف في الشبكة)</h4>
-      <p id="scopeNote" class="hint scope">التعديلات هنا تخص أسبوع {{ weekRangeText(weekKey) }} فقط، ولا تغيّر الأسابيع السابقة.</p>
-      <div id="editList" ref="listEl">
-        <div v-for="(item, index) in items" :key="item.id" class="edit-row" :data-id="item.id">
-          <div class="l1">
-            <input v-model="item.name" type="text" :maxlength="LIMITS.MAX_NAME" aria-label="اسم المهمة" @input="changed">
-            <select :value="periodOf(item.period)" aria-label="الفترة" @change="item.period = $event.target.value; changed()">
-              <option v-for="[key, name] in periods" :key="key" :value="key">{{ name }}</option>
-            </select>
-          </div>
-          <div class="days-bar"><span>أيام المتابعة</span>
-            <button type="button" class="all-days" @click="pickDay(item, 'all')">
-              <template v-if="allDaysOn(item)"><i class="ph-bold ph-x" /> إلغاء الكل</template>
-              <template v-else><i class="ph-bold ph-checks" /> تحديد الكل</template>
-            </button>
-          </div>
-          <div class="days-pick" role="group" aria-label="أيام المتابعة">
-            <button v-for="(d, i) in DAYS_SHORT" :key="i" type="button" class="day-chip" :aria-pressed="dayOn(item, i)" :aria-label="DAYS[i]" @click="pickDay(item, i)">{{ d }}</button>
-          </div>
-          <label class="tg"><input v-model="item.track" type="checkbox" @change="changed"> تتبّع البداية والنهاية</label>
-          <div class="acts">
-            <button class="sm-btn" :disabled="index === 0" aria-label="أعلى" @click="move(item, -1)"><i class="ph-bold ph-arrow-up" /></button>
-            <button class="sm-btn" :disabled="index === items.length - 1" aria-label="أسفل" @click="move(item, 1)"><i class="ph-bold ph-arrow-down" /></button>
-            <button class="sm-btn danger" aria-label="حذف" @click="remove(item)"><i class="ph-bold ph-trash" /></button>
-          </div>
-        </div>
-      </div>
-      <button id="addItem" class="btn" :disabled="full" @click="addItem"><i class="ph-bold ph-plus" /> إضافة مهمة</button>
-      <p v-show="full" id="addHint" class="hint">وصلت للحد الأقصى (١٠٠ مهمة). احذف مهمة لإضافة غيرها.</p>
       <div class="act-group">
         <div class="act-label">الإدارة</div>
         <div class="act-card">

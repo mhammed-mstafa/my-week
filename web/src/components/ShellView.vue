@@ -13,6 +13,7 @@ import { useSession } from '@/stores/session.js';
 const session = useSession();
 const edit = ref(null);
 const share = ref(null);
+const grid = ref(null);
 // Swipe to change week on touch screens. RTL: the next week lies to the left, so dragging the page to the
 // right (finger moves right) brings it in, and dragging left goes back, like turning pages of an Arabic book.
 const area = ref(null);
@@ -21,10 +22,8 @@ useSwipe(area, {
   enabled: () => session.phase === 'ready' && !session.editOpen && !document.querySelector('dialog[open]'),
 });
 const openEdit = () => { session.editOpen = true; };
-function openAndAdd() {
-  openEdit();
-  setTimeout(() => edit.value?.addItem(), 0);
-}
+// The empty notebook's "add first task" opens the inline card of the first period, like the header's "+".
+const openAndAdd = () => grid.value?.startAdd();
 </script>
 
 <template>
@@ -32,7 +31,7 @@ function openAndAdd() {
     <WeekHeader @edit="openEdit" @share="share.openWeek()" />
     <main ref="area" class="swipe-area">
       <SummaryCard />
-      <WeekGrid @add-first="openAndAdd"><DayBook @share-day="share.openDay($event)" /></WeekGrid>
+      <WeekGrid ref="grid" @add-first="openAndAdd"><DayBook @share-day="share.openDay($event)" /></WeekGrid>
     </main>
   </div>
   <EditDialog ref="edit" />
