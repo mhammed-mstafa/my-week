@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 // The app is served under /v2 and builds into public/v2, next to the untouched production client.
 // '@legacy' points at the production client modules (api, sync, dates, week...), so the logic exists once.
 export default defineConfig({
-  base: '/v2/',
+  base: '/',
   plugins: [vue()],
   resolve: {
     alias: {
@@ -14,6 +14,6 @@ export default defineConfig({
     },
   },
   server: { proxy: { '/api': 'http://localhost:3000' } },
-  build: { outDir: '../public/v2', emptyOutDir: true, target: 'es2022' },
+  build: { outDir: '../public', emptyOutDir: false, target: 'es2022' },
   test: { environment: 'happy-dom', include: ['tests/**/*.spec.js'], setupFiles: ['tests/setup.js'] },
 });

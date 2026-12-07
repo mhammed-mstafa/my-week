@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { BREAK_STEP_MIN, SESSION_STEP_MIN } from '../../public/js/config.js';
 
 const PUBLIC = new URL('../../public/', import.meta.url).pathname;
-const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
+const html = readFileSync(join(PUBLIC, 'legacy/index.html'), 'utf8');
 const daybook = readFileSync(join(PUBLIC, 'js/ui/daybook.js'), 'utf8');
 const css = readFileSync(join(PUBLIC, 'style.css'), 'utf8');
 const dayCss = css.slice(css.indexOf('قسم اليوم'));

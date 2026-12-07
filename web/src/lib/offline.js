@@ -27,7 +27,7 @@ export function registerV2Worker() {
   if (!sw) return;
   const nav = {
     serviceWorker: {
-      register: (_url, options) => sw.register('/v2/sw.js', { ...options, scope: '/v2/' }),
+      register: (_url, options) => sw.register('/sw.js', { ...options, scope: '/' }),
       addEventListener: (...args) => sw.addEventListener(...args),
       get ready() { return sw.ready; },
       get controller() { return sw.controller; },

@@ -7,7 +7,7 @@ export function registerServiceWorker(nav = globalThis.navigator, win = globalTh
   const doc = win.document;
   const register = async () => {
     let reg;
-    try { reg = await nav.serviceWorker.register('/sw.js', { updateViaCache: 'none' }); } catch (_) { return; }
+    try { reg = await nav.serviceWorker.register('/legacy/sw.js', { scope: '/legacy/', updateViaCache: 'none' }); } catch (_) { return; }
     const check = () => { try { reg.update().catch(() => {}); } catch (_) { /* no registration */ } };
     const warm = () => {
       const worker = reg.active || nav.serviceWorker.controller;

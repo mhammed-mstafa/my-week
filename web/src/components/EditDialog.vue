@@ -95,7 +95,7 @@ function onFile(e) {
         <div><strong id="acctName">{{ nb.user ? nb.user.name : '' }}</strong><small id="acctMail" dir="ltr">{{ nb.user ? nb.user.email : '' }}</small></div>
         <button id="logoutBtn" class="btn sign-out" @click="session.signOut">خروج <i class="ph ph-sign-out" /></button>
       </div>
-      <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/v2/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
+      <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
       <h4>قسم اليوم</h4>
       <label class="goal-row"><span>هدف اليوم (ساعات)</span><input id="goalHours" type="number" min="1" :max="Math.round(LIMITS.MAX_DAY_GOAL / 60)" step="1" inputmode="numeric" :value="goalHours" @change="saveGoal"></label>
       <h4>المظهر</h4>

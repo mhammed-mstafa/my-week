@@ -3,8 +3,9 @@
     "push-dispatch": { "schedule": "*/15 * * * *", "path": "/api/push/dispatch", "requestMethod": "POST" }
   },
   "redirects": [
-    { "source": "/", "destination": "/v2/", "permanent": false },
-    { "source": "/admin.html", "destination": "/v2/admin", "permanent": false }
+    { "source": "/v2", "destination": "/", "permanent": false },
+    { "source": "/v2/(.*)", "destination": "/", "permanent": false },
+    { "source": "/admin.html", "destination": "/admin", "permanent": false }
   ],
   "rewrites": [
     {
@@ -12,8 +13,8 @@
       "destination": "/api"
     },
     {
-      "source": "/v2/:path((?!assets/).*)",
-      "destination": "/v2/index.html"
+      "source": "/admin",
+      "destination": "/index.html"
     }
   ],
   "headers": [

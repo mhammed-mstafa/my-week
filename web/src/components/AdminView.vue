@@ -129,7 +129,7 @@ onBeforeUnmount(() => {
         <svg class="logo" aria-hidden="true"><use href="#logo" /></svg>
         <h2 id="gateTitle">{{ gate.title }}</h2>
         <p id="gateMsg" class="auth-sub">{{ gate.msg }}</p>
-        <a class="btn primary" href="/v2/"><span>العودة إلى أسبوعي</span></a>
+        <a class="btn primary" href="/"><span>العودة إلى أسبوعي</span></a>
         <button id="gateRetry" class="link-btn" type="button" :hidden="!gate.retry" @click="start">إعادة المحاولة</button>
       </div>
     </div>
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="tools">
             <button id="refresh" class="icon-btn" :class="{ spin: refreshing }" type="button" aria-label="تحديث" :disabled="refreshing" @click="load(current)"><i class="ph ph-arrows-clockwise"></i></button>
-            <a class="icon-btn" href="/v2/" aria-label="العودة إلى التطبيق"><i class="ph ph-house"></i></a>
+            <a class="icon-btn" href="/" aria-label="العودة إلى التطبيق"><i class="ph ph-house"></i></a>
           </div>
         </div>
         <p id="updated" class="updated" role="status" aria-live="off">{{ updatedText }}</p>

@@ -159,7 +159,7 @@ test('switch: theme-color in the script matches the page background tokens', () 
   const colors = /COLORS = \{ dark: '(#\w+)', light: '(#\w+)' \}/.exec(initSrc);
   assert.equal(colors[1], dark['--theme-color']);
   assert.equal(colors[2], light['--theme-color']);
-  for (const f of ['public/index.html', 'public/admin.html', 'web/index.html']) {
+  for (const f of ['public/legacy/index.html', 'public/legacy/admin.html', 'web/index.html']) {
     const html = readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
     assert.ok(html.indexOf('theme-init.js') > 0 && html.indexOf('theme-init.js') < html.indexOf('style.css'), `${f} loads theme-init.js before the stylesheet`);
   }

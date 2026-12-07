@@ -17,7 +17,7 @@ test('limits match server/limits.js', () => {
 });
 
 test('the limits written in the page match', () => {
-  const html = publicFile('index.html');
+  const html = publicFile('legacy/index.html');
   assert.ok(html.includes(`id="authName" type="text" autocomplete="name" maxlength="${LIMITS.MAX_USER_NAME}"`));
   // The 100-task cap message now lives on the grid (the + and the add card), not in the settings dialog.
   assert.ok(publicFile('js/ui/grid.js').includes('وصلت للحد الأقصى للمهام'));
@@ -43,11 +43,11 @@ test('every module is preloaded, and every preload exists', () => {
     .filter(e => e.isFile())
     .map(e => join(e.parentPath, e.name).replaceAll('\\', '/').split('/public/')[1])
     .sort();
-  const preloadsOf = page => [...publicFile(page).matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m => m[1]).sort();
+  const preloadsOf = page => [...publicFile(page).matchAll(/rel="modulepreload" href="([^"]+)"/g)].map(m => m[1].replace(/^\//, '')).sort();
   // The admin dashboard is its own page (admin.html), so the app's page does not load its modules.
-  assert.deepEqual(preloadsOf('index.html'), modules.filter(m => !m.startsWith('js/admin/')));
+  assert.deepEqual(preloadsOf('legacy/index.html'), modules.filter(m => !m.startsWith('js/admin/')));
   // admin.html preloads every admin module plus the shared ones it imports, and nothing that doesn't exist.
-  const adminPreloads = preloadsOf('admin.html');
+  const adminPreloads = preloadsOf('legacy/admin.html');
   for (const m of modules.filter(m => m.startsWith('js/admin/'))) assert.ok(adminPreloads.includes(m), `${m} not preloaded by admin.html`);
   for (const p of adminPreloads) assert.ok(modules.includes(p), `${p} does not exist`);
 });

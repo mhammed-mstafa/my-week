@@ -76,7 +76,8 @@ router.put('/', async (req, res) => {
     // A goal saved before the notebook's rows ever were still needs a valid document, hence the empty items.
     Object.keys(settingsSet).length && Settings.updateOne(
       { userId: req.userId },
-      { $set: settingsSet, $setOnInsert: { items: [] } },
+      // items can't be both set and set-on-insert: a first save that carries the rows has nothing to insert.
+      cleanedItems ? { $set: settingsSet } : { $set: settingsSet, $setOnInsert: { items: [] } },
       { upsert: true },
     ),
     ops.length && Week.bulkWrite(ops, { ordered: false }),

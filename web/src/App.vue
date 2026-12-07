@@ -11,7 +11,7 @@ import { useSession } from '@/stores/session.js';
 
 const session = useSession();
 // /v2/admin is the dashboard (its own sign-in check); everything else is the notebook.
-const isAdmin = location.pathname.replace(/\/+$/, '') === '/v2/admin';
+const isAdmin = location.pathname.replace(/\/+$/, '') === '/admin';
 onMounted(() => { if (!isAdmin) { session.init(); session.boot(); } });
 // style.css drives the screens from these body classes, so v2 reuses it unchanged.
 watchEffect(() => {

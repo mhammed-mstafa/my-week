@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 
 const PUBLIC = new URL('../../public/', import.meta.url).pathname;
-const source = readFileSync(join(PUBLIC, 'sw.js'), 'utf8');
+const source = readFileSync(join(PUBLIC, 'legacy/sw.js'), 'utf8');
 
 function load({ fetchImpl = async () => new Response('net', { status: 200 }) } = {}) {
   const store = new Map(); // cacheName -> Map(url -> Response)
@@ -32,7 +32,7 @@ function load({ fetchImpl = async () => new Response('net', { status: 200 }) } =
     keys: async () => [...store.keys()],
     delete: async n => store.delete(n),
   };
-  const self = { addEventListener: (t, fn) => { listeners[t] = fn; }, location: new URL('https://app.test/sw.js'), skipWaiting: async () => {}, clients: { claim: async () => {} } };
+  const self = { addEventListener: (t, fn) => { listeners[t] = fn; }, location: new URL('https://app.test/legacy/sw.js'), skipWaiting: async () => {}, clients: { claim: async () => {} } };
   const calls = [];
   vm.runInNewContext(source, { self, caches, fetch: (...a) => { calls.push(a[0]); return fetchImpl(...a); }, URL, Response, Promise, setTimeout, clearTimeout, Error });
   const run = async (type, event) => { let p; listeners[type]({ ...event, waitUntil: x => { p = x; }, respondWith: x => { p = x; } }); return p; };
@@ -87,15 +87,15 @@ test('the precache list covers every module and every preloaded file', () => {
   const files = dir => readdirSync(dir).flatMap(n => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
   const modules = files(join(PUBLIC, 'js')).map(f => '/' + relative(PUBLIC, f)).filter(f => !f.startsWith('/js/admin/'));
   for (const m of modules) assert.ok(list.includes(m), `${m} is missing from PRECACHE`);
-  const html = readFileSync(join(PUBLIC, 'index.html'), 'utf8');
-  for (const [, href] of html.matchAll(/rel="modulepreload" href="([^"]+)"/g)) assert.ok(list.includes('/' + href), href);
-  for (const [, href] of html.matchAll(/rel="stylesheet" href="([a-z.]+\.css)"/g)) assert.ok(list.includes('/' + href), href);
+  const html = readFileSync(join(PUBLIC, 'legacy/index.html'), 'utf8');
+  for (const [, href] of html.matchAll(/rel="modulepreload" href="([^"]+)"/g)) assert.ok(list.includes(href.startsWith('/') ? href : '/' + href), href);
+  for (const [, href] of html.matchAll(/rel="stylesheet" href="\/?([a-z.]+\.css)"/g)) assert.ok(list.includes('/' + href), href);
   for (const p of list) if (p.startsWith('/js/')) assert.ok(modules.includes(p), `${p} does not exist`);
 });
 
 test('fonts are self-hosted: the pages load no outside font files, and every font file is precached', () => {
   const list = [...source.match(/const PRECACHE = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-  for (const page of ['index.html', 'admin.html']) {
+  for (const page of ['legacy/index.html', 'legacy/admin.html']) {
     const html = readFileSync(join(PUBLIC, page), 'utf8');
     assert.doesNotMatch(html, /fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com/, `${page} still loads fonts from another origin`);
     assert.match(html, /fonts\/fonts\.css/);

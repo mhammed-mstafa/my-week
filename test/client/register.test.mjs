@@ -27,7 +27,7 @@ test('registers without the HTTP cache, then checks for a new worker and asks it
   const f = fakes();
   registerServiceWorker(f.nav, f.win);
   await tick();
-  assert.deepEqual(f.registerArgs[0], ['/sw.js', { updateViaCache: 'none' }]);
+  assert.deepEqual(f.registerArgs[0], ['/legacy/sw.js', { scope: '/legacy/', updateViaCache: 'none' }]);
   assert.equal(f.updates.length, 1);
   assert.deepEqual(f.posted, [{ type: 'warm' }]);
 });

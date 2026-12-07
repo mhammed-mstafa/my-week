@@ -4,13 +4,14 @@
   "description": "دفتر العادات والبدايات",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "/",
+  "start_url": "/v2/",
+  "scope": "/v2/",
   "display": "standalone",
   "background_color": "#0f1320",
   "theme_color": "#0f1320",
   "icons": [
-    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any" },
-    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
-    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+    { "src": "/icon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
   ]
 }

@@ -1,0 +1,1 @@
+#root{display:contents}.swipe-area{touch-action:pan-y pinch-zoom}.swipe-area.swiping{transform:translate(var(--swipe-x, 0));opacity:.92}@media(prefers-reduced-motion:no-preference){.swipe-area{transition:transform .18s var(--ease-out),opacity .18s}.swipe-area.swiping{transition:none}}
