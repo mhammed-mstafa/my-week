@@ -1,5 +1,8 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import {
+  DAYS, DAYS_SHORT, LIMITS, PERIODS, allDaysOn, dayOn, editableItems, goalMinutes, newItem, periodOf, toggleAllDays, toggleDay, weekRangeText,
+} from '@/lib/legacy.js';
 import { ask, say, useSwipeClose } from '@/lib/dialogs.js';
 import { createBackup } from '@/lib/backup.js';
 import { sound } from '@/lib/sound.js';
@@ -12,6 +15,18 @@ const session = useSession();
 const nb = session.notebook;
 const dlg = ref(null);
 const push = ref(null);
+// The day's goal: hours in the dialog, minutes on the server.
+const goalHours = computed(() => Math.round(goalMinutes(nb) / 60));
+function saveGoal(e) {
+  const input = e.target;
+  const hours = Math.round(Number(input.value));
+  if (!Number.isFinite(hours) || hours < 1) { input.value = String(goalHours.value); return; }
+  const minutes = Math.min(LIMITS.MAX_DAY_GOAL, hours * 60);
+  input.value = String(Math.round(minutes / 60));
+  if (minutes === goalMinutes(nb)) return;
+  nb.goal = minutes;
+  session.sync.markGoalDirty();
+}
 const listEl = ref(null);
 const importBtn = ref(null);
 const resetBtn = ref(null);
@@ -81,6 +96,8 @@ function onFile(e) {
         <button id="logoutBtn" class="btn sign-out" @click="session.signOut">خروج <i class="ph ph-sign-out" /></button>
       </div>
       <a v-show="nb.user && nb.user.isAdmin" id="adminLink" class="btn" href="/v2/admin"><i class="ph ph-shield-check" /> لوحة تحكم الأدمن</a>
+      <h4>قسم اليوم</h4>
+      <label class="goal-row"><span>هدف اليوم (ساعات)</span><input id="goalHours" type="number" min="1" :max="Math.round(LIMITS.MAX_DAY_GOAL / 60)" step="1" inputmode="numeric" :value="goalHours" @change="saveGoal"></label>
       <h4>المظهر</h4>
       <div id="themeSwitch" class="mode-seg" role="radiogroup" aria-label="المظهر">
         <button v-for="[key, label, icon] in themeChoices" :key="key" type="button" role="radio" :data-theme-pref="key" :aria-checked="themePref === key" @click="pickTheme(key)"><i :class="'ph ph-' + icon" /> {{ label }}</button>

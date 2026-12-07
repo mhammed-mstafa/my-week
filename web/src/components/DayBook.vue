@@ -1,11 +1,14 @@
 <script setup>
 // The per-day section under the grid: pick a day, pick what it holds (notes, time log or work sessions).
+// The time log is one compact capsule per period with its note as bullets under it; the work sessions carry the
+// day's goal bar, because the goal is measured on sessions.
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
   BOX, BREAK_DEFAULT_MIN, BREAK_STEP_MIN, BULLET, DAYS, DAYS_SHORT, DAY_TYPES, LIMITS, LOG_ERRORS, MESSAGES, SESSION_DEFAULT_MIN,
-  SESSION_STEP_MIN, addDays, addToList, checkLogEdit, continueList, dayId, dayOf, daySummary, defaultDay, ensureDay, ensureWeek,
-  formatDuration, fromKey, groupSessions, isDayType, logMinutes, newBreak, newLogRow, newSession, parseMinutes, sessionStats,
-  toggleMark, toggleSession, toggleTick, todayIndexIn, weekOf,
+  SESSION_STEP_MIN, addDays, addToList, checkLogEdit, continueList, dayId, dayNum, dayOf, daySummary, defaultDay, durationWords, ensureDay,
+  ensureWeek, fromKey, goalMinutes, groupSessions, isDayType, logGaps, logMinutes, newBreak, newLogRow, newSession, noteLines,
+  parseMinutes,
+  sessionStats, toMinutes, toggleMark, toggleSession, toggleTick, todayIndexIn, weekOf,
 } from '@/lib/legacy.js';
 import { sound } from '@/lib/sound.js';
 import { useSession } from '@/stores/session.js';
@@ -14,6 +17,8 @@ const emit = defineEmits(['share-day']);
 const session = useSession();
 const nb = session.notebook;
 const ERROR_MS = 4000;
+const UNDO_MS = 6000;
+const NOTE_PREVIEW = 3;
 const PRESETS = { s: [15, 25, 45, 60, 90], b: [5, 10, 15, 20] };
 const STEP = { s: SESSION_STEP_MIN, b: BREAK_STEP_MIN };
 
@@ -23,10 +28,21 @@ const pick = ref(null);
 const error = ref('');
 const notesEl = ref(null);
 const root = ref(null);
+const menu = ref(null); // the time row whose ⋮ menu is open
+const typing = ref(null); // the note being typed in
+const unfolded = reactive(new Set()); // long notes opened with "عرض المزيد"
+const undo = ref(null); // { row, at } kept for the undo button until the toast goes away
 let errorTimer = 0;
+let undoTimer = 0;
 
 // Opening another week starts on today (or its first day); redrawing the same week keeps the chosen day.
-watch(() => nb.cur, cur => { selected.value = defaultDay(todayIndexIn(cur)); pick.value = null; }, { immediate: true });
+watch(() => nb.cur, cur => {
+  selected.value = defaultDay(todayIndexIn(cur));
+  pick.value = null;
+  menu.value = null;
+  typing.value = null;
+  unfolded.clear();
+}, { immediate: true });
 
 const week = computed(() => weekOf(nb, nb.cur));
 // dayOf() checks for the key with hasOwnProperty, which Vue can't track: read the slot first so adding it re-renders.
@@ -36,6 +52,7 @@ const first = computed(() => fromKey(nb.cur));
 const today = computed(() => { session.tick; return todayIndexIn(nb.cur); });
 const chips = computed(() => DAYS.map((name, i) => { slot(i); return { i, name, note: daySummary(dayOf(week.value, i)) }; }));
 const future = computed(() => selected.value >= session.summaryData.elapsed);
+const goal = computed(() => goalMinutes(nb));
 const edit = () => ensureDay(ensureWeek(nb, nb.cur), selected.value);
 const saved = () => session.sync.markDirty(nb.cur, 'day', dayId(selected.value));
 
@@ -45,13 +62,22 @@ function showError(message) {
   errorTimer = setTimeout(() => { error.value = ''; }, ERROR_MS);
 }
 
-function chooseDay(i) { selected.value = i; pick.value = null; }
+function chooseDay(i) {
+  selected.value = i;
+  pick.value = null;
+  menu.value = null;
+  typing.value = null;
+  unfolded.clear();
+}
 function pickType(type) {
   if (!isDayType(type) || type === day.value.t) return;
   edit().t = type;
   saved();
+  menu.value = null;
+  typing.value = null;
 }
 
+// ---- notes ----
 function formatNotes(area, change) {
   if (!change) return;
   area.value = change.text;
@@ -78,17 +104,60 @@ function onNotesKey(e) {
   formatNotes(area, change);
 }
 
+// ---- the time log: one capsule per period, its note as bullets underneath ----
+const gaps = computed(() => (day.value.t === 'log' ? logGaps(day.value.l) : []));
+const gapOf = i => gaps.value[i - 1] || 0;
+const rowMinutes = r => {
+  const s = toMinutes(r.s), e = toMinutes(r.e);
+  return s !== null && e !== null && e > s ? e - s : 0;
+};
+// Each number stays glued to its word, so a narrow row can only break between "3 ساعات" and "و46 دقيقة".
+const durParts = mins => {
+  if (!mins) return { head: '', tail: '' };
+  const words = durationWords(mins).split(' ');
+  const i = words.findIndex(w => /^و\d/.test(w));
+  return i > 0 ? { head: words.slice(0, i).join(' '), tail: words.slice(i).join(' ') } : { head: '', tail: words.join(' ') };
+};
+const linesOf = text => noteLines(text);
+const shownLines = i => (unfolded.has(i) ? linesOf(day.value.l[i]?.x) : linesOf(day.value.l[i]?.x).slice(0, NOTE_PREVIEW));
+const hasMore = i => linesOf(day.value.l[i]?.x).length > NOTE_PREVIEW;
+const toggleMore = i => (unfolded.has(i) ? unfolded.delete(i) : unfolded.add(i));
+
 async function addLog() {
   const d = edit();
   if (d.l.length >= LIMITS.MAX_LOG_ROWS) return;
   d.l.push(newLogRow(d.l));
   saved();
+  menu.value = null;
+  typing.value = null;
   await nextTick();
-  const rows = root.value.querySelectorAll('.db-log'), last = rows[rows.length - 1];
+  const rows = root.value.querySelectorAll('.db-entry'), last = rows[rows.length - 1];
   if (last) last.querySelector(last.querySelector('[data-f=s]').value ? '[data-f=e]' : '[data-f=s]').focus();
 }
-function delLog(i) { edit().l.splice(i, 1); saved(); }
-function editLog(e, i, field) {
+function deleteLog(i) {
+  const d = edit(), removed = d.l[i];
+  if (!removed) return;
+  d.l.splice(i, 1);
+  saved();
+  menu.value = null;
+  unfolded.delete(i);
+  showUndo(removed, i);
+}
+function showUndo(row, at) {
+  undo.value = { row, at };
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { undo.value = null; }, UNDO_MS);
+}
+function doUndo() {
+  const kept = undo.value;
+  if (!kept) return;
+  const d = edit();
+  d.l.splice(Math.min(kept.at, d.l.length), 0, kept.row);
+  saved();
+  undo.value = null;
+  clearTimeout(undoTimer);
+}
+function editLog(e, i, field, box) {
   const input = e.target, d = edit(), row = d.l[i];
   if (!row) return;
   if (field !== 'x') {
@@ -101,8 +170,16 @@ function editLog(e, i, field) {
   }
   row[field] = input.value;
   saved();
+  if (box) {
+    box.style.height = 'auto';
+    box.style.height = box.scrollHeight + 'px';
+  }
 }
+function startTyping(i) { typing.value = i; menu.value = null; }
+function stopTyping() { typing.value = null; }
+const noteBox = async i => { typing.value = i; await nextTick(); const el = root.value.querySelector(`.db-note-box[data-i="${i}"]`); el?.focus(); };
 
+// ---- work sessions ----
 function addSession(kind) {
   const minutes = parseMinutes(pend[kind]);
   if (minutes === null) return showError(`اكتب عدد دقائق من 1 إلى ${LIMITS.MAX_SESSION_MIN}`);
@@ -131,6 +208,7 @@ const sessionView = computed(() => {
   if (!endsWithSet) segs.push({ type: 'set', items: [] });
   return { stats: sessionStats(d.w), segs, lastSet: segs.length - 1, full: d.w.length >= LIMITS.MAX_SESSIONS, any: d.w.length > 0 };
 });
+const goalPct = computed(() => (goal.value ? Math.min(100, Math.round((sessionView.value.stats.minutes / goal.value) * 100)) : 0));
 const logMins = computed(() => (day.value.t === 'log' ? logMinutes(day.value.l) : 0));
 const shareTitle = computed(() => (future.value ? MESSAGES.DAY_SHARE_FUTURE : ''));
 const arrowLabels = k => (STEP[k] === 1 ? ['زيادة دقيقة', 'إنقاص دقيقة'] : [`زيادة ${STEP[k]} دقائق`, `إنقاص ${STEP[k]} دقائق`]);
@@ -138,7 +216,7 @@ const arrowLabels = k => (STEP[k] === 1 ? ['زيادة دقيقة', 'إنقاص 
 
 <template>
   <section id="daybook" ref="root" class="daybook" aria-label="قسم اليوم">
-    <div class="db-head">
+    <div class="db-bar">
       <h3>قسم اليوم</h3>
       <button type="button" class="btn compact db-share" :disabled="future" :title="shareTitle" @click="emit('share-day', selected)"><i class="ph ph-share-network" /> مشاركة اليوم</button>
     </div>
@@ -163,17 +241,46 @@ const arrowLabels = k => (STEP[k] === 1 ? ['زيادة دقيقة', 'إنقاص 
 
       <template v-else-if="day.t === 'log'">
         <div class="db-rows">
-          <div v-for="(r, i) in day.l" :key="i" class="db-log" :data-i="i">
-            <label><span>من</span><input type="time" data-f="s" :value="r.s || ''" aria-label="وقت البداية" @change="editLog($event, i, 's')"></label>
-            <label><span>إلى</span><input type="time" data-f="e" :value="r.e || ''" aria-label="وقت النهاية" @change="editLog($event, i, 'e')"></label>
-            <input type="text" class="db-what" data-f="x" :maxlength="LIMITS.MAX_LOG_TEXT" :value="r.x || ''" placeholder="ماذا فعلت؟" aria-label="ماذا فعلت" @input="editLog($event, i, 'x')">
-            <button type="button" class="sm-btn" aria-label="حذف الفترة" @click="delLog(i)"><i class="ph ph-trash" /></button>
-          </div>
+          <template v-for="(r, i) in day.l" :key="i">
+            <div v-if="gapOf(i)" class="db-gap" :aria-label="`فترة فاضية ${durationWords(gapOf(i))}`"><span>{{ durationWords(gapOf(i)) }} فاضية</span></div>
+            <div class="db-entry" :data-i="i">
+              <div class="db-line">
+                <span class="db-capsule" dir="ltr">
+                  <input type="time" class="db-time" data-f="s" :value="r.s || ''" aria-label="وقت البداية" @change="editLog($event, i, 's')">
+                  <span class="db-dash" aria-hidden="true">–</span>
+                  <input type="time" class="db-time" data-f="e" :value="r.e || ''" aria-label="وقت النهاية" @change="editLog($event, i, 'e')">
+                  <i class="ph ph-clock db-clock" aria-hidden="true" />
+                </span>
+                <span class="db-dur">
+                  <template v-if="rowMinutes(r)"><span v-if="durParts(rowMinutes(r)).head" class="db-dur-h">{{ durParts(rowMinutes(r)).head }}</span> <span class="db-dur-m">{{ durParts(rowMinutes(r)).tail }}</span></template>
+                </span>
+                <button type="button" class="db-more" :aria-haspopup="'menu'" :aria-expanded="menu === i" aria-label="خيارات الفترة" @click="menu = menu === i ? null : i">
+                  <i class="ph-bold ph-dots-three-vertical" />
+                </button>
+              </div>
+              <div v-if="menu === i" class="db-menu" role="menu">
+                <button type="button" class="db-menu-item danger" role="menuitem" @click="deleteLog(i)"><i class="ph ph-trash" /> حذف الفترة</button>
+              </div>
+              <div class="db-note" :class="{ typing: typing === i }" :data-i="i">
+                <div v-show="typing !== i" class="db-note-view" role="button" tabindex="0" @click="noteBox(i)" @keydown.enter.prevent="noteBox(i)" @keydown.space.prevent="noteBox(i)">
+                  <ul v-if="linesOf(r.x).length" class="db-note-list"><li v-for="(line, li) in shownLines(i)" :key="li">{{ line }}</li></ul>
+                  <span v-else class="db-note-empty">أضف ملاحظة…</span>
+                  <button v-if="hasMore(i)" type="button" class="db-note-more" :aria-expanded="unfolded.has(i)" @click.stop="toggleMore(i)">
+                    {{ unfolded.has(i) ? 'عرض أقل' : 'عرض المزيد' }}<i class="ph-bold" :class="unfolded.has(i) ? 'ph-caret-up' : 'ph-caret-down'" aria-hidden="true" />
+                  </button>
+                </div>
+                <textarea
+                  v-show="typing === i" class="db-note-box" data-f="x" :data-i="i" rows="1" placeholder="أضف ملاحظة…"
+                  aria-label="ماذا فعلت" :value="r.x || ''" @input="editLog($event, i, 'x', $event.target)" @blur="stopTyping"
+                />
+              </div>
+            </div>
+          </template>
         </div>
         <p class="db-err" role="alert" :hidden="!error">{{ error }}</p>
         <div class="db-foot">
           <button type="button" class="btn compact" :disabled="day.l.length >= LIMITS.MAX_LOG_ROWS" @click="addLog"><i class="ph-bold ph-plus" /> إضافة فترة</button>
-          <span class="db-total">{{ logMins ? `المجموع: ${formatDuration(logMins)} ساعة` : '' }}</span>
+          <p class="db-sum"><span>المجموع:</span> <b>{{ durationWords(logMins) }}</b></p>
         </div>
       </template>
 
@@ -199,10 +306,18 @@ const arrowLabels = k => (STEP[k] === 1 ? ['زيادة دقيقة', 'إنقاص 
             </template>
           </template>
         </div>
-        <p class="db-total">{{ sessionView.stats.total ? `أنجزت ${sessionView.stats.done} من ${sessionView.stats.total} جلسات${sessionView.stats.minutes ? ` · ${sessionView.stats.minutes} دقيقة` : ''}` : '' }}</p>
+        <p class="db-total">{{ sessionView.stats.total ? `أنجزت ${sessionView.stats.done} من ${sessionView.stats.total} جلسات` : '' }}</p>
+        <div class="db-foot">
+          <p class="db-sum"><span>المجموع:</span> <b>{{ durationWords(sessionView.stats.minutes) }}</b></p>
+        </div>
+        <div class="db-goal" role="progressbar" aria-label="هدف اليوم" aria-valuemin="0" :aria-valuemax="goal" :aria-valuenow="Math.min(sessionView.stats.minutes, goal)"><i :style="{ width: goalPct + '%' }" /></div>
+        <p class="db-goal-note">{{ dayNum(goalPct) }}٪ من هدف {{ durationWords(goal) }}</p>
       </template>
 
       <p v-else class="db-hint">اختر ما تريد تسجيله في هذا اليوم.</p>
+    </div>
+    <div v-if="undo" class="db-toast" role="status">
+      <span>{{ MESSAGES.LOG_DELETED }}</span><button type="button" class="db-undo" @click="doUndo">{{ MESSAGES.UNDO }}</button>
     </div>
   </section>
 </template>
