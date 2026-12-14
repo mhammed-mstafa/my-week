@@ -104,12 +104,13 @@ async function dispatch(req, res) {
       const tz = st.tz || subs[0].tz || 'Africa/Cairo';
       let localNow;
       try { localNow = new Date(new Date(now).toLocaleString('en-US', { timeZone: tz })); } catch (_) { localNow = new Date(now); }
-      // Look back 30 minutes: the 15-minute cadence plus the 15-minute jitter window, so a late or
-      // jittered run still catches what came due. lastFired keeps it to one send per reminder per day,
-      // so an overlapping window or a redelivered run never sends twice.
+      // Look back DISPATCH_WINDOW_MIN minutes: the hourly cadence plus the scheduler's late-run
+      // window, so a late or jittered run still catches what came due (worst case ~59 min late).
+      // lastFired keeps it to one send per reminder per day, so an overlapping window or a
+      // redelivered run never sends twice.
       const today = push.dayStamp(localNow);
       const fired = st.lastFired || {};
-      const due = push.dueReminders(st, localNow, { windowMin: 30 }).filter(d => fired[d.key] !== today);
+      const due = push.dueReminders(st, localNow, { windowMin: push.DISPATCH_WINDOW_MIN }).filter(d => fired[d.key] !== today);
       if (!due.length) continue;
       users++;
 
