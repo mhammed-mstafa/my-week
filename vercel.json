@@ -1,6 +1,6 @@
 {
   "schedules": {
-    "push-dispatch": { "schedule": "*/15 * * * *", "path": "/api/push/dispatch", "requestMethod": "POST" }
+    "push-dispatch": { "schedule": "0 * * * *", "path": "/api/push/dispatch", "requestMethod": "POST" }
   },
   "redirects": [
     { "source": "/v2", "destination": "/", "permanent": false },

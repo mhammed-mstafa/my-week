@@ -48,6 +48,12 @@ function dueReminders(settings, localNow, { windowMin = 30 } = {}) {
   return due;
 }
 
+// The dispatch runs hourly (vercel.json "push-dispatch"), and the scheduler may fire up to ~59
+// minutes late, so the look-back has to span a full hour plus that slack. Wider than the cadence
+// on purpose: a transient failure in one run still gets caught by the next one, and lastFired
+// stops the extra run from sending a second copy.
+const DISPATCH_WINDOW_MIN = 75;
+
 // Local calendar day stamp, the dedup unit for lastFired.
 const dayStamp = localNow => `${localNow.getFullYear()}-${String(localNow.getMonth() + 1).padStart(2, '0')}-${String(localNow.getDate()).padStart(2, '0')}`;
 
@@ -64,4 +70,4 @@ function payloadFor(kind, ctx) {
   return { title: 'تذكير', body: (ctx && ctx.itemName) || 'عندك مهمة في أسبوعك.', url: '/' };
 }
 
-module.exports = { configured, sendOne, dueReminders, dayStamp, payloadFor };
+module.exports = { configured, sendOne, dueReminders, dayStamp, payloadFor, DISPATCH_WINDOW_MIN };

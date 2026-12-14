@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { dueReminders, dayStamp, payloadFor } = require('./push');
+const { dueReminders, dayStamp, payloadFor, DISPATCH_WINDOW_MIN } = require('./push');
 
 test('daily is due inside the look-back window, not outside it', () => {
   const s = { daily: { on: true, hour: 21, minute: 30 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
@@ -15,6 +15,23 @@ test('daily is due inside the look-back window, not outside it', () => {
 test('the window wraps midnight', () => {
   const s = { daily: { on: true, hour: 23, minute: 55 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
   assert.deepEqual(dueReminders(s, new Date(2026, 11, 2, 0, 10)), [{ kind: 'daily', key: 'daily' }]);
+});
+
+test('the hourly dispatch catches every reminder in its hour, and one run later', () => {
+  const s = { daily: { on: true, hour: 21, minute: 1 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
+  const due = [{ kind: 'daily', key: 'daily' }];
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 21, 0), { windowMin: DISPATCH_WINDOW_MIN }), []); // not yet due
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 22, 0), { windowMin: DISPATCH_WINDOW_MIN }), due); // 59 min late, inside
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 23, 0), { windowMin: DISPATCH_WINDOW_MIN }), []); // window passed
+});
+
+test('the hourly window covers a late or skipped run without reaching two hours back', () => {
+  const s = { daily: { on: true, hour: 21, minute: 59 }, weekly: { on: false, hour: 20, minute: 0 }, items: {} };
+  const due = [{ kind: 'daily', key: 'daily' }];
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 22, 0), { windowMin: DISPATCH_WINDOW_MIN }), due); // 1 min late
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 22, 59), { windowMin: DISPATCH_WINDOW_MIN }), due); // run 59 min late
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 23, 13), { windowMin: DISPATCH_WINDOW_MIN }), due); // last minute of slack
+  assert.deepEqual(dueReminders(s, new Date(2026, 11, 1, 23, 14), { windowMin: DISPATCH_WINDOW_MIN }), []); // slack spent
 });
 
 test('dayStamp is the local calendar day', () => {
